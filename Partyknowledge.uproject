@@ -3,6 +3,13 @@
 	"EngineAssociation": "{346FFF4D-4BBD-E789-047C-F2B532368382}",
 	"Category": "",
 	"Description": "",
+	"Modules": [
+		{
+			"Name": "Partyknowledge",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
 	"Plugins": [
 		{
 			"Name": "ModelingToolsEditorMode",
