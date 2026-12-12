@@ -1,0 +1,19 @@
+{
+  "name": "partyknowledge-relay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "PartyKnowledge phone relay: one room per match, passes messages between phones and the game.",
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0",
+    "deploy": "wrangler deploy",
+    "test:qr": "node test/qr_test.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4"
+  }
+}

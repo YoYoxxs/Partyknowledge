@@ -13,5 +13,12 @@ public class Partyknowledge : ModuleRules
 			"Engine",
 			"InputCore"
 		});
+
+		// Phone controllers: WebSocket link to the relay server.
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"WebSockets",
+			"Json"
+		});
 	}
 }

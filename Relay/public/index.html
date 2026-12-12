@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14142b">
+<title>PartyKnowledge</title>
+<style>
+  :root { --bg:#14142b; --panel:#1f1f3d; --line:#3a3a66; --text:#f4f4ff; --muted:#a9a9c8; --gold:#ffc81a; --me:#ffcc00; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif; }
+  body { display:flex; flex-direction:column; min-height:100dvh; }
+  header { padding:12px 16px; display:flex; align-items:center; gap:10px; border-bottom:4px solid var(--me); }
+  header .dot { width:34px; height:34px; border-radius:50%; background:var(--me) center/cover no-repeat; flex:none; }
+  header .who { font-weight:700; font-size:18px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  header .seat { color:var(--muted); font-size:14px; }
+  header .role { color:#1a1a1a; background:var(--gold); border-radius:999px; padding:3px 10px; font-size:13px; font-weight:800; }
+  main { flex:1; display:flex; flex-direction:column; padding:16px; gap:12px; position:relative; }
+  .screen { display:none; flex:1; flex-direction:column; gap:12px; }
+  .screen.on { display:flex; }
+  h1 { margin:6px 0 0; font-size:28px; color:var(--gold); }
+  h2 { margin:0; font-size:20px; color:var(--gold); text-align:center; }
+  p { margin:0; color:var(--muted); line-height:1.4; }
+  label { font-size:14px; color:var(--muted); }
+  input { width:100%; padding:14px; font-size:22px; border-radius:12px; border:2px solid var(--line);
+    background:var(--panel); color:var(--text); outline:none; }
+  input:focus { border-color:var(--gold); }
+  #code { text-transform:uppercase; letter-spacing:8px; text-align:center; font-weight:800; }
+  .swatches { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .sw { aspect-ratio:1; border-radius:14px; border:4px solid transparent; }
+  .sw.sel { border-color:#fff; }
+  button { font:inherit; border:0; border-radius:14px; padding:16px; font-size:20px; font-weight:800; cursor:pointer; color:inherit; }
+  button:disabled { opacity:.45; }
+  .primary { background:var(--gold); color:#1a1a1a; }
+  .ghost { background:var(--panel); border:2px solid var(--line); font-size:17px; padding:12px; }
+  .answers { flex:1; display:grid; grid-template-rows:repeat(4,1fr); gap:10px; min-height:300px; position:relative; }
+  .ans { display:flex; align-items:center; gap:14px; text-align:left; color:#fff; font-size:20px; padding:12px 16px; }
+  .ans b { font-size:30px; min-width:30px; text-align:center; }
+  .ans span { flex:1; overflow-wrap:anywhere; }
+  .a0 { background:#e5484d; } .a1 { background:#3e63dd; } .a2 { background:#30a46c; } .a3 { background:#f5a524; color:#1a1a1a; }
+  .ans.picked, .opt.picked { outline:5px solid #fff; }
+  .ans.dim, .opt.dim { opacity:.35; }
+  .ans.crossed span { text-decoration:line-through; }
+  .opts { display:flex; flex-direction:column; gap:10px; flex:1; }
+  .opt { background:var(--panel); border:2px solid var(--line); text-align:left; font-size:22px; padding:18px; }
+  .card { background:var(--panel); border:3px solid var(--rc,#888); border-radius:14px; padding:14px; text-align:left; display:flex; flex-direction:column; gap:6px; }
+  .card .t { font-weight:800; font-size:19px; color:var(--rc,#fff); }
+  .card .d { color:var(--text); font-size:15px; font-weight:400; line-height:1.35; }
+  .hand { display:flex; flex-direction:column; gap:8px; }
+  .hand .row { display:flex; gap:10px; align-items:center; }
+  .hand .row .card { flex:1; padding:10px; }
+  .hand .row button { padding:12px 14px; font-size:16px; }
+  .timer { font-size:16px; color:var(--muted); text-align:center; }
+  .big { font-size:24px; color:var(--text); text-align:center; margin-top:24px; white-space:pre-line; }
+  .mbody { color:var(--text); text-align:center; font-size:18px; white-space:pre-line; }
+  .opt.crossed { text-decoration:line-through; }
+  .card.mystery .t::before { content:"? "; }
+  .card.taken { opacity:.35; text-decoration:line-through; }
+  .hint { background:#2b2650; border:2px dashed var(--gold); border-radius:12px; padding:10px 12px; color:var(--gold); font-weight:700; text-align:center; }
+  .heckles { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .heckles button { font-size:14px; padding:12px 6px; background:#5a1f4d; }
+  .error { color:#ff8a8a; min-height:1.2em; }
+  .hidden { display:none !important; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#000c; color:#fff; padding:10px 16px;
+    border-radius:999px; font-weight:700; z-index:20; max-width:90vw; text-align:center; }
+  .jam { position:absolute; inset:0; z-index:5; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    font-size:34px; font-weight:900; color:#fff; text-shadow:0 2px 6px #000;
+    background:repeating-linear-gradient(45deg,#333 0 6px,#777 6px 12px); animation:jam .15s steps(2) infinite; }
+  @keyframes jam { to { background-position:12px 0; } }
+  .cam { position:relative; width:100%; aspect-ratio:1; border-radius:50%; overflow:hidden; background:#000; align-self:center; max-width:340px; }
+  .cam video, .cam canvas { width:100%; height:100%; object-fit:cover; display:block; }
+  .cam video { transform:scaleX(-1); }
+  .filters { display:flex; gap:8px; overflow-x:auto; }
+  .filters button { flex:none; font-size:15px; padding:10px 14px; background:var(--panel); border:2px solid var(--line); }
+  .filters button.sel { border-color:var(--gold); color:var(--gold); }
+  .rowbtns { display:flex; gap:10px; } .rowbtns button { flex:1; }
+</style>
+</head>
+<body>
+<header id="bar" class="hidden">
+  <div class="dot" id="dot"></div><div class="who" id="who"></div>
+  <div class="role hidden" id="role"></div><div class="seat" id="seat"></div>
+</header>
+<main>
+  <!-- Join -->
+  <section class="screen on" id="s-join">
+    <h1>PartyKnowledge</h1>
+    <p>Type the room code shown on the TV.</p>
+    <label for="code">Room code</label>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname">
+    <label>Your colour</label>
+    <div class="swatches" id="swatches"></div>
+    <div class="error" id="err"></div>
+    <button class="primary" id="join">Join</button>
+  </section>
+
+  <!-- Waiting (also the lobby) -->
+  <section class="screen" id="s-wait">
+    <div class="big" id="waitText">You're in! Look at the TV.</div>
+    <div class="hint hidden" id="hintW"></div>
+    <button class="primary hidden" id="startBtn">START THE GAME</button>
+    <p class="hidden" id="joiningNote" style="text-align:center"></p>
+    <button class="ghost hidden" id="selfieBtn">📷 Take a selfie for the TV</button>
+    <div id="handW"></div>
+  </section>
+
+  <!-- Answer A-D -->
+  <section class="screen" id="s-answer">
+    <div class="timer" id="timer"></div>
+    <div class="hint hidden" id="hintA"></div>
+    <div class="answers" id="answers"></div>
+    <div id="heckleBox" class="hidden">
+      <p style="text-align:center;margin-bottom:6px">Heckle the champion (once per Showdown):</p>
+      <div class="heckles">
+        <button data-h="shuffle">🔀 Shuffle buttons</button>
+        <button data-h="jam">📺 Jam 2s</button>
+        <button data-h="fast">⏩ Fast timer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Door vote -->
+  <section class="screen" id="s-vote">
+    <h2>Vote for a door</h2>
+    <div class="timer" id="vtimer"></div>
+    <div class="opts" id="opts"></div>
+    <div id="handV"></div>
+  </section>
+
+  <!-- Card draft -->
+  <section class="screen" id="s-draft">
+    <h2>Pick one card (secret)</h2>
+    <div class="timer" id="dtimer"></div>
+    <div class="opts" id="cards"></div>
+  </section>
+
+  <!-- Mini-game choice -->
+  <section class="screen" id="s-mini">
+    <h2 id="mtitle">Mini-game</h2>
+    <div class="timer" id="mtimer"></div>
+    <p class="mbody" id="mbody"></p>
+    <div class="opts" id="mopts"></div>
+  </section>
+
+  <!-- Selfie -->
+  <section class="screen" id="s-cam">
+    <h2>Selfie for the TV</h2>
+    <div class="cam"><video id="video" playsinline muted autoplay></video><canvas id="still" class="hidden" width="320" height="320"></canvas></div>
+    <div class="filters" id="filters"></div>
+    <div class="rowbtns" id="camLive">
+      <button class="ghost" id="camCancel">Cancel</button>
+      <button class="primary" id="camShoot">Take photo</button>
+    </div>
+    <div class="rowbtns hidden" id="camShot">
+      <button class="ghost" id="camRetake">Retake</button>
+      <button class="primary" id="camSend">Send to TV</button>
+    </div>
+    <input type="file" id="camFile" accept="image/*" capture="user" class="hidden">
+    <p style="text-align:center">Your photo is only shown during this game and deleted when the game ends.</p>
+  </section>
+
+  <!-- Closed / error -->
+  <section class="screen" id="s-closed">
+    <div class="big" id="closedText">The game closed the room.</div>
+    <button class="primary" id="again">Join another room</button>
+  </section>
+</main>
+<script>
+(() => {
+  const COLORS = ["#ffcc00","#ff5c5c","#4d9bff","#3ddc84","#b36bff","#ff8f3d","#2ee6d6","#ff6fcf"];
+  const FILTERS = [
+    { id: "none",  name: "Normal", css: "none" },
+    { id: "bw",    name: "B&W",    css: "grayscale(1)" },
+    { id: "sepia", name: "Retro",  css: "sepia(1)" },
+    { id: "pop",   name: "Pop",    css: "saturate(1.7) contrast(1.25)" },
+    { id: "comic", name: "Comic",  css: "saturate(1.5) contrast(1.6)" },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get: (k, d) => { try { return localStorage.getItem("pk_" + k) ?? d; } catch { return d; } },
+    set: (k, v) => { try { localStorage.setItem("pk_" + k, v); } catch {} },
+  };
+
+  let ws = null, wantOpen = false, retry = 0, pingId = 0;
+  let color = store.get("color", COLORS[0]);
+  let token = store.get("token", "");
+  if (!token) { token = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); store.set("token", token); }
+  let hand = [], canUse = false, current = "s-join", lastScreen = "s-wait";
+  let ansOrder = [0, 1, 2, 3], ansLabels = [], picked = -1, fastTimer = false;
+  const timers = {};
+  let camStream = null, camFilter = "none", hasPhoto = false;
+  let joining = 0, startArmed = false;
+
+  const params = new URLSearchParams(location.search);
+  $("code").value = (params.get("code") || store.get("code", "")).toUpperCase();
+  $("name").value = store.get("name", "");
+
+  for (const c of COLORS) {
+    const b = document.createElement("button");
+    b.className = "sw" + (c === color ? " sel" : "");
+    b.style.background = c;
+    b.setAttribute("aria-label", "Colour " + c);
+    b.onclick = () => { color = c; document.querySelectorAll(".sw").forEach(x => x.classList.toggle("sel", x === b)); };
+    $("swatches").appendChild(b);
+  }
+
+  function show(id) {
+    if (id !== "s-cam") lastScreen = id;
+    current = id;
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    if (id !== "s-cam") stopCam();
+  }
+  function toast(text) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+  function game(t, v = 0, s = "") { send({ op: "msg", t, v, s }); }
+
+  function countdown(key, el, seconds, speed = 1) {
+    clearInterval(timers[key]);
+    let left = Math.max(0, seconds | 0);
+    const tick = () => { el.textContent = left > 0 ? left + "s" : "Time!"; left = Math.max(0, left - 1); };
+    tick();
+    timers[key] = setInterval(tick, 1000 / speed);
+  }
+
+  function connect() {
+    const code = $("code").value.trim().toUpperCase();
+    const name = $("name").value.trim();
+    if (!/^[A-Z2-9]{4}$/.test(code)) { $("err").textContent = "The room code has 4 letters/numbers."; return; }
+    if (!name) { $("err").textContent = "Please type your name."; return; }
+    $("err").textContent = "";
+    store.set("code", code); store.set("name", name); store.set("color", color);
+    wantOpen = true;
+    $("join").disabled = true;
+    // Already connected from opening the page (so the room knows someone is still joining): just say hello.
+    if (ws && ws.readyState === 1 && ws.pkCode === code && !ws.pkHello) {
+      ws.pkHello = true;
+      ws.onclose = onClosed;
+      retry = 0;
+      send({ op: "hello", name, color, token });
+      startPing();
+      return;
+    }
+    if (ws) { ws.onclose = null; try { ws.close(); } catch {} }
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(`${proto}//${location.host}/join?code=${code}`);
+    ws.pkCode = code; ws.pkHello = true;
+    ws.onopen = () => { retry = 0; send({ op: "hello", name, color, token }); };
+    ws.onmessage = (e) => onMessage(JSON.parse(e.data));
+    ws.onclose = onClosed;
+    startPing();
+  }
+
+  function onClosed() {
+    clearInterval(pingId);
+    $("join").disabled = false;
+    if (!wantOpen) return;
+    // Lost the connection (tunnel, lock screen...): try again, the relay gives us our seat back.
+    retry++;
+    if (retry > 20) { $("closedText").textContent = "Lost the connection."; show("s-closed"); return; }
+    setTimeout(connect, Math.min(4000, 500 * retry));
+  }
+
+  function startPing() {
+    clearInterval(pingId);
+    pingId = setInterval(() => send({ op: "ping" }), 20000);
+  }
+
+  // Opened from the TV's QR code: connect right away without taking a seat, so the room
+  // can tell the others "someone is still joining" while this player types a name.
+  function preconnect() {
+    const code = (params.get("code") || "").trim().toUpperCase();
+    if (!/^[A-Z2-9]{4}$/.test(code) || ws) return;
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const s = new WebSocket(`${proto}//${location.host}/join?code=${code}`);
+    s.pkCode = code; s.pkHello = false;
+    s.onmessage = (e) => { if (ws === s) onMessage(JSON.parse(e.data)); };
+    s.onclose = () => { clearInterval(s.pkKeep); if (ws === s && !s.pkHello) ws = null; };
+    s.pkKeep = setInterval(() => { if (s.readyState === 1 && !s.pkHello) s.send('{"op":"ping"}'); else clearInterval(s.pkKeep); }, 20000);
+    ws = s;
+  }
+
+  function onMessage(m) {
+    if (m.op === "welcome") {
+      document.documentElement.style.setProperty("--me", m.color);
+      $("who").textContent = m.name;
+      $("bar").classList.remove("hidden");
+      $("selfieBtn").classList.remove("hidden");
+      if (current === "s-join" || current === "s-closed") { $("waitText").textContent = "You're in! Look at the TV."; show("s-wait"); }
+    } else if (m.op === "error") {
+      wantOpen = false;
+      $("err").textContent = m.msg;
+      show("s-join");
+    } else if (m.op === "closed") {
+      wantOpen = false;
+      $("closedText").textContent = "The game closed the room.";
+      show("s-closed");
+    } else if (m.op === "msg") {
+      onGame(m.t, m.v, String(m.s ?? ""));
+    }
+  }
+
+  // ---- Messages from the game ----
+  function onGame(t, v, s) {
+    switch (t) {
+      case "seat": $("seat").textContent = "P" + v; break;
+      case "joining": joining = Math.max(0, v | 0); renderJoining(); break;
+      case "lobby":
+        $("waitText").textContent = s || "You're in! Waiting for the host to start the game";
+        $("startBtn").classList.toggle("hidden", v !== 1);
+        renderJoining();
+        if (current !== "s-cam") show("s-wait"); else lastScreen = "s-wait";
+        break;
+      case "wait":
+        $("startBtn").classList.add("hidden");
+        renderJoining();
+        $("waitText").textContent = (s || "Look at the TV.").replace(/\^/g, "\n");
+        if (current !== "s-cam") show("s-wait"); else lastScreen = "s-wait";
+        break;
+      case "mini": showMini(v, s); break;
+      case "answer": showAnswers(v, s); break;
+      case "vote": showVote(v, s); break;
+      case "draft": showDraft(v, s); break;
+      case "hand": hand = parseCards(s); canUse = v === 1; renderHand(); break;
+      case "hint": for (const id of ["hintW", "hintA"]) { $(id).textContent = s; $(id).classList.toggle("hidden", !s); } break;
+      case "role": $("role").textContent = s; $("role").classList.toggle("hidden", !s); break;
+      case "heckle": $("heckleBox").classList.toggle("hidden", v !== 1); break;
+      case "heckled": onHeckled(s); break;
+      case "photo_ok": toast("Selfie is on the TV!"); break;
+    }
+  }
+
+  // Cards come as "Title~Description~RRGGBB|Title~..."
+  function parseCards(s) {
+    return s ? s.split("|").map(c => { const [title, desc, col] = c.split("~"); return { title: title || "", desc: desc || "", col: "#" + (col || "888888").slice(0, 6) }; }) : [];
+  }
+  function cardEl(c, tag = "div") {
+    const el = document.createElement(tag);
+    el.className = "card";
+    el.style.setProperty("--rc", c.col);
+    el.innerHTML = '<div class="t"></div><div class="d"></div>';
+    el.querySelector(".t").textContent = c.title;
+    el.querySelector(".d").textContent = c.desc;
+    return el;
+  }
+  function renderHand() {
+    for (const id of ["handW", "handV"]) {
+      const box = $(id);
+      box.innerHTML = "";
+      if (!hand.length) continue;
+      const wrap = document.createElement("div");
+      wrap.className = "hand";
+      const head = document.createElement("p");
+      head.textContent = canUse ? "Your cards - tap Use to play one:" : "Your cards (usable before the question):";
+      wrap.appendChild(head);
+      hand.forEach((c, i) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.appendChild(cardEl(c));
+        const b = document.createElement("button");
+        b.className = "primary"; b.textContent = "Use"; b.disabled = !canUse;
+        b.onclick = () => { game("use", i); b.disabled = true; buzz(30); toast(c.title + " played!"); };
+        row.appendChild(b);
+        wrap.appendChild(row);
+      });
+      box.appendChild(wrap);
+    }
+  }
+
+  function showAnswers(seconds, labels) {
+    ansLabels = labels.split("|").map(x => x.trim());
+    ansOrder = [0, 1, 2, 3];
+    picked = -1; fastTimer = false;
+    renderAnswers();
+    countdown("answer", $("timer"), seconds);
+    show("s-answer");
+  }
+  function renderAnswers() {
+    const box = $("answers");
+    box.querySelectorAll(".ans").forEach(x => x.remove());
+    ansOrder.forEach((i, pos) => {
+      const b = document.createElement("button");
+      b.className = "ans a" + pos;
+      b.innerHTML = "<b></b><span></span>";
+      b.querySelector("b").textContent = "ABCD"[pos];
+      let label = ansLabels[i] || "";
+      if (label.startsWith("x:")) { label = label.slice(2); b.classList.add("crossed"); }
+      b.querySelector("span").textContent = label;
+      if (picked >= 0) b.classList.add(i === picked ? "picked" : "dim");
+      b.onclick = () => {
+        picked = i;
+        game("answer", i);
+        box.querySelectorAll(".ans").forEach(x => { x.classList.toggle("picked", x === b); x.classList.toggle("dim", x !== b); });
+        buzz(30);
+      };
+      box.appendChild(b);
+    });
+  }
+  function onHeckled(s) {
+    const [kind, who] = s.split(":");
+    const from = who || "Someone";
+    buzz([80, 40, 80]);
+    if (kind === "shuffle") {
+      for (let i = ansOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ansOrder[i], ansOrder[j]] = [ansOrder[j], ansOrder[i]]; }
+      if (current === "s-answer") renderAnswers();
+      toast(from + " shuffled your buttons!");
+    } else if (kind === "jam") {
+      const j = document.createElement("div");
+      j.className = "jam"; j.textContent = "JAMMED!";
+      $("answers").appendChild(j);
+      setTimeout(() => j.remove(), 2000);
+      toast(from + " jammed your screen!");
+    } else if (kind === "fast") {
+      const left = parseInt($("timer").textContent, 10) || 0;
+      countdown("answer", $("timer"), left, 2);
+      toast(from + " sped up your timer!");
+    }
+  }
+  document.querySelectorAll("#heckleBox button").forEach(b => {
+    b.onclick = () => { game("heckle", 0, b.dataset.h); $("heckleBox").classList.add("hidden"); buzz(30); toast("Heckle sent!"); };
+  });
+
+  function showVote(seconds, labels) {
+    const box = $("opts");
+    box.innerHTML = "";
+    labels.split("|").forEach((label, i) => {
+      if (!label) return;
+      const b = document.createElement("button");
+      b.className = "opt"; b.textContent = label;
+      b.onclick = () => {
+        game("vote", i);
+        box.querySelectorAll(".opt").forEach(x => { x.classList.toggle("picked", x === b); x.classList.toggle("dim", x !== b); });
+        buzz(30);
+      };
+      box.appendChild(b);
+    });
+    countdown("vote", $("vtimer"), seconds);
+    renderHand();
+    show("s-vote");
+  }
+
+  function showDraft(seconds, s) {
+    const box = $("cards");
+    box.innerHTML = "";
+    parseCards(s).forEach((c, i) => {
+      // "x:" in front of a card = another player already took it (shared mystery draft).
+      const taken = c.title.startsWith("x:");
+      if (taken) c.title = c.title.slice(2);
+      const b = cardEl(c, "button");
+      if (c.title.startsWith("Mystery")) b.classList.add("mystery");
+      if (taken) { b.disabled = true; b.classList.add("taken"); b.querySelector(".d").textContent = "Taken"; }
+      b.onclick = () => {
+        game("pick", i);
+        buzz(30);
+        $("waitText").textContent = "Card picked! Waiting for the others...";
+        show("s-wait");
+      };
+      box.appendChild(b);
+    });
+    countdown("draft", $("dtimer"), seconds);
+    show("s-draft");
+  }
+
+  // Mini-game choice comes as "Title~Body~Option|Option|..." ("^" = new line, "x:" = taken / not allowed).
+  function showMini(seconds, s) {
+    const [title, body, opts] = s.split("~");
+    $("mtitle").textContent = title || "Mini-game";
+    $("mbody").textContent = (body || "").replace(/\^/g, "\n");
+    const box = $("mopts");
+    box.innerHTML = "";
+    (opts || "").split("|").forEach((label, i) => {
+      if (!label) return;
+      const b = document.createElement("button");
+      b.className = "opt";
+      if (label.startsWith("x:")) { label = label.slice(2); b.disabled = true; b.classList.add("crossed"); }
+      b.textContent = label;
+      b.onclick = () => {
+        game("mpick", i);
+        buzz(30);
+        box.querySelectorAll(".opt").forEach(x => { x.classList.toggle("picked", x === b); x.classList.toggle("dim", x !== b); x.disabled = true; });
+      };
+      box.appendChild(b);
+    });
+    countdown("mini", $("mtimer"), seconds);
+    if (current !== "s-cam") show("s-mini"); else lastScreen = "s-mini";
+  }
+
+  // ---- Selfie with filters (kept in this page's memory only) ----
+  for (const f of FILTERS) {
+    const b = document.createElement("button");
+    b.textContent = f.name;
+    b.className = f.id === camFilter ? "sel" : "";
+    b.onclick = () => {
+      camFilter = f.id;
+      document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("sel", x === b));
+      $("video").style.filter = f.css;
+      if (!$("still").classList.contains("hidden")) renderStill();
+    };
+    $("filters").appendChild(b);
+  }
+  let source = null; // the frozen frame before filters
+  async function openCam() {
+    show("s-cam");
+    $("camLive").classList.remove("hidden"); $("camShot").classList.add("hidden");
+    $("still").classList.add("hidden"); $("video").classList.remove("hidden");
+    $("video").style.filter = FILTERS.find(f => f.id === camFilter).css;
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 640 } }, audio: false });
+      $("video").srcObject = camStream;
+    } catch {
+      $("camFile").click(); // no live camera: use the phone's own camera screen instead
+    }
+  }
+  function stopCam() {
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  }
+  function freeze(img, w, h, mirror) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 320;
+    const ctx = c.getContext("2d");
+    const side = Math.min(w, h);
+    if (mirror) { ctx.translate(320, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 320, 320);
+    source = ctx.getImageData(0, 0, 320, 320);
+    stopCam();
+    $("video").classList.add("hidden"); $("still").classList.remove("hidden");
+    $("camLive").classList.add("hidden"); $("camShot").classList.remove("hidden");
+    renderStill();
+  }
+  function renderStill() {
+    if (!source) return;
+    const out = new ImageData(new Uint8ClampedArray(source.data), 320, 320);
+    const d = out.data;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      const grey = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (camFilter === "bw") { r = g = b = grey; }
+      else if (camFilter === "sepia") { r = 0.393 * r + 0.769 * g + 0.189 * b; g = 0.349 * d[i] + 0.686 * g + 0.168 * b; b = 0.272 * d[i] + 0.534 * d[i + 1] + 0.131 * b; }
+      else if (camFilter === "pop" || camFilter === "comic") {
+        const sat = camFilter === "pop" ? 1.7 : 1.5, con = camFilter === "pop" ? 1.25 : 1.6;
+        r = grey + (r - grey) * sat; g = grey + (g - grey) * sat; b = grey + (b - grey) * sat;
+        r = (r - 128) * con + 128; g = (g - 128) * con + 128; b = (b - 128) * con + 128;
+        if (camFilter === "comic") { r = Math.round(r / 64) * 64; g = Math.round(g / 64) * 64; b = Math.round(b / 64) * 64; }
+      }
+      d[i] = r; d[i + 1] = g; d[i + 2] = b;
+    }
+    $("still").getContext("2d").putImageData(out, 0, 0);
+  }
+  $("selfieBtn").onclick = openCam;
+  $("camCancel").onclick = () => show(lastScreen);
+  $("camRetake").onclick = openCam;
+  $("camShoot").onclick = () => { const v = $("video"); if (v.videoWidth) freeze(v, v.videoWidth, v.videoHeight, true); };
+  $("camFile").onchange = () => {
+    const f = $("camFile").files[0];
+    if (!f) { show(lastScreen); return; }
+    const img = new Image();
+    img.onload = () => { freeze(img, img.naturalWidth, img.naturalHeight, false); URL.revokeObjectURL(img.src); };
+    img.src = URL.createObjectURL(f);
+    $("camFile").value = "";
+  };
+  $("camSend").onclick = () => {
+    // A round 256x256 PNG (transparent corners) so the TV can show it straight in the avatar circle.
+    const round = document.createElement("canvas");
+    round.width = round.height = 256;
+    const rc = round.getContext("2d");
+    rc.beginPath(); rc.arc(128, 128, 128, 0, Math.PI * 2); rc.closePath(); rc.clip();
+    rc.drawImage($("still"), 0, 0, 256, 256);
+    const data = round.toDataURL("image/png");
+    send({ op: "photo", data });
+    $("dot").style.backgroundImage = `url(${data})`;
+    hasPhoto = true;
+    $("selfieBtn").textContent = "📷 Retake selfie";
+    show(lastScreen);
+  };
+
+  // Someone still on the join page (typing a name, picking a colour): the first tap only warns.
+  function renderJoining() {
+    const lobby = !$("startBtn").classList.contains("hidden");
+    const note = $("joiningNote");
+    if (!lobby || joining === 0) {
+      note.classList.add("hidden");
+      startArmed = false;
+    } else {
+      note.textContent = joining === 1 ? "⏳ 1 player is still joining..." : `⏳ ${joining} players are still joining...`;
+      note.classList.remove("hidden");
+    }
+    $("startBtn").textContent = startArmed ? "START ANYWAY" : "START THE GAME";
+  }
+  $("startBtn").onclick = () => {
+    if (joining > 0 && !startArmed) {
+      startArmed = true;
+      renderJoining();
+      toast("Someone is still joining. Tap again to start without them.");
+      setTimeout(() => { startArmed = false; renderJoining(); }, 5000);
+      return;
+    }
+    startArmed = false;
+    game("start"); buzz(30); $("startBtn").disabled = true; setTimeout(() => $("startBtn").disabled = false, 3000);
+  };
+  $("join").onclick = connect;
+  $("code").addEventListener("keydown", e => { if (e.key === "Enter") $("name").focus(); });
+  $("name").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+  $("again").onclick = () => { wantOpen = false; if (ws) ws.close(); show("s-join"); };
+
+  // Rejoin straight away after a reload in the same room. A new room (new QR code) shows the
+  // join screen first so the player can pick a name and colour; the room hears they are joining.
+  const urlCode = (params.get("code") || "").trim().toUpperCase();
+  if (urlCode && store.get("name", "") && store.get("code", "") === urlCode) connect();
+  else preconnect();
+})();
+</script>
+</body>
+</html>
