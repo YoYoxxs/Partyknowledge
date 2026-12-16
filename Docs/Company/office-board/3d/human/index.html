@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تجربة المدير الواقعي</title>
+<meta name="claude:search" content="A 3D test scene of a realistic man in a black suit at a luxury walnut and marble office desk. He types, looks around and thinks, then walks round the desk to wave when he needs you. Buttons switch between working, needing you and a close-up of the face, and dragging turns the camera.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#17100c;color:#f6ecdd;font:16px/1.5 "Readex Pro",Tahoma,sans-serif;overflow:hidden}
+#stage,#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+nav{position:absolute;inset-inline:0;bottom:0;padding:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;min-height:44px;padding:0 20px;border-radius:10px;border:1px solid #c79a45;background:#241710;color:#f6ecdd;cursor:pointer}
+button[aria-pressed=true]{background:#d9ac52;color:#20140c;font-weight:600}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style></head><body>
+<!-- Human model and recorded movement: Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<div id="stage" role="img" aria-label="المدير في مكتبه، مشهد ثلاثي الأبعاد. اسحب لتدوير الكاميرا"></div><div id="msg" role="status">جاري تحميل المكتب…</div>
+<nav><button data-v="work" aria-pressed="true">يشتغل</button><button data-v="need" aria-pressed="false">ينتظرك</button><button data-v="face" aria-pressed="false">وجهه عن قرب</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script>{
+const T = window.THREE, $ = i => document.getElementById(i), msg = $("msg"); let R;
+try { R = new T.WebGLRenderer({ antialias: true }) } catch { msg.textContent = "هذا الجهاز لا يدعم العرض ثلاثي الأبعاد." }
+if (R) (async () => {
+T.ColorManagement.legacyMode = false; R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; $("stage").append(R.domElement);
+const V = T.Vector3, S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 60); S.background = new T.Color("#17100c");
+S.environment = new T.PMREMGenerator(R).fromScene(new T.RoomEnvironment(), .04).texture;
+
+/* خامات مرسومة بالكود: خشب ورخام وسجاد وجلد */
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const paint = (w, h, f, srgb = 1) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t };
+const wood = (base, lines) => paint(512, 1024, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const x = rnd() * w, a = 3 + rnd() * 12, p = rnd() * 6; g.strokeStyle = lines[i % lines.length]; g.globalAlpha = .03 + rnd() * .06; g.lineWidth = .6 + rnd() * 3.5; g.beginPath(); for (let y = 0; y <= h; y += 32) g.lineTo(x + Math.sin(y / h * Math.PI * 2 + p) * a, y); g.stroke() } });
+const marble = paint(1024, 1024, (g, w) => { for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { g.save(); g.beginPath(); g.rect(a * 512, b * 512, 512, 512); g.clip(); g.fillStyle = (a + b) % 2 ? "#e9e2d6" : "#f1ece3"; g.fillRect(0, 0, w, w); for (let i = 0; i < 26; i++) { let x = a * 512 + rnd() * 512, y = b * 512 + rnd() * 512, d = rnd() * 6; g.strokeStyle = i % 3 ? "#b9ab98" : "#8f8272"; g.globalAlpha = .08 + rnd() * .22; g.lineWidth = .5 + rnd() * 3; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { d += (rnd() - .5) * 1.1; g.lineTo(x += Math.cos(d) * 24, y += Math.sin(d) * 24) } g.stroke() } g.restore(); g.strokeStyle = "#a89c8b"; g.globalAlpha = .8; g.lineWidth = 2; g.strokeRect(a * 512, b * 512, 512, 512) } });
+const grain = (n, lo, hi) => paint(256, 256, (g, w) => { g.fillStyle = `rgb(${lo},${lo},${lo})`; g.fillRect(0, 0, w, w); for (let i = 0; i < n; i++) { const v = lo + rnd() * (hi - lo) | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.arc(rnd() * w, rnd() * w, .8 + rnd() * 2.2, 0, 7); g.fill() } }, 0);
+const rug = paint(1024, 720, (g, w, h) => { g.fillStyle = "#5c1119"; g.fillRect(0, 0, w, h); const fr = (m, c, l) => { g.strokeStyle = c; g.lineWidth = l; g.strokeRect(m, m, w - 2 * m, h - 2 * m) }; fr(14, "#b98a3c", 8); fr(58, "#2b0c12", 54); fr(92, "#b98a3c", 5); g.fillStyle = "#b98a3c"; for (let x = 58; x < w - 40; x += 48) for (const y of [58, h - 58]) { g.beginPath(); g.ellipse(x, y, 14, 8, (x / 48 % 2) ? .7 : -.7, 0, 7); g.fill() } for (let y = 106; y < h - 90; y += 48) for (const x of [58, w - 58]) { g.beginPath(); g.ellipse(x, y, 8, 14, .6, 0, 7); g.fill() }
+ g.globalAlpha = .35; for (let x = 150; x < w - 130; x += 74) for (let y = 150; y < h - 130; y += 70) { g.strokeStyle = "#b98a3c"; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 15, 24, 0, 0, 7); g.moveTo(x - 24, y); g.lineTo(x + 24, y); g.stroke() } g.globalAlpha = .1; for (let i = 0; i < 26000; i++) { g.fillStyle = i % 2 ? "#000" : "#ffd9c0"; g.fillRect(rnd() * w, rnd() * h, 2, 1) } });
+const city = paint(512, 900, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#5f86b8"); s.addColorStop(.3, "#c9b7b4"); s.addColorStop(.5, "#ffc98a"); s.addColorStop(1, "#ffdfae"); g.fillStyle = s; g.fillRect(0, 0, w, h); g.filter = "blur(3px)"; for (const [n, c, lo] of [[14, "#e3bd9c", .5], [12, "#c9a391", .64], [9, "#a5878a", .78]]) for (let i = 0; i < n; i++) { const x = i * w / n - 10 + rnd() * 20, bw = w / n * (.7 + rnd() * .4), y = h * (lo + rnd() * .16); g.fillStyle = c; g.fillRect(x, y, bw, h); g.fillStyle = "rgba(255,232,190,.32)"; for (let a = x + 6; a < x + bw - 8; a += 12) for (let b = y + 10; b < h; b += 16) if (rnd() > .45) g.fillRect(a, b, 5, 8) } });
+const leatherBump = grain(5200, 110, 150), cloth = grain(9000, 100, 160); leatherBump.repeat.set(3, 3);
+const std = (o) => new T.MeshStandardMaterial(o), walnut = wood("#38241a", ["#1a0f0a", "#5c4030", "#261610", "#6b4c38"]), M = {
+ wood: std({ map: walnut, roughness: .42, envMapIntensity: .7 }), gloss: std({ map: walnut, roughness: .16, envMapIntensity: 1 }), dark: std({ map: walnut, color: "#8a7468", roughness: .5, envMapIntensity: .5 }),
+ brass: std({ color: "#c79643", metalness: 1, roughness: .24, envMapIntensity: 1.5 }), marble: std({ map: marble, color: "#b9ac9b", roughness: .14, envMapIntensity: .4 }), leather: std({ color: "#2e1713", roughness: .46, bumpMap: leatherBump, bumpScale: .0016, envMapIntensity: .8 }),
+ black: std({ color: "#15161a", roughness: .4 }), steel: std({ color: "#b9bec4", metalness: .9, roughness: .32 }), paper: std({ color: "#f5f1e8", roughness: .9 }), green: std({ color: "#0f5a37", roughness: .08, emissive: "#0c5a30", emissiveIntensity: .5 }), shade: std({ color: "#b98d58", emissive: "#ff9d45", emissiveIntensity: .5, roughness: .9 }),
+ curtain: std({ color: "#3d0f16", roughness: .85, bumpMap: cloth, bumpScale: .002 }), leaf: std({ color: "#2b5b32", roughness: .5, side: T.DoubleSide }), pot: std({ color: "#ece5d8", roughness: .25 }), wall: std({ color: "#d8c7a8", roughness: .9 }), book: std({ color: "#8f857c", roughness: .7 }) };
+
+let chair; const room = new T.Group(); S.add(room);
+const add = (g, m, x = 0, y = 0, z = 0, r = [0, 0, 0], to = room) => { const e = new T.Mesh(g, m); e.position.set(x, y, z); e.rotation.set(...r); e.castShadow = e.receiveShadow = true; to.add(e); return e };
+/* صندوق خامته بمقاس المتر الحقيقي حتى لا يتمطط الخشب */
+const bx = (w, h, d, k = 1) => { const g = new T.BoxGeometry(w, h, d), u = g.attributes.uv, f = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < 24; i++) { const [a, b] = f[i >> 2], x = u.getX(i) * a * k, y = u.getY(i) * b * k; (a > b * 1.6) ? u.setXY(i, y, x * .6) : u.setXY(i, x, y * .6) } return g };
+const rb = (w, h, d, r) => new T.RoundedBoxGeometry(w, h, d, 4, r), cy = (a, b, h, n = 32) => new T.CylinderGeometry(a, b, h, n), tor = (r, t) => new T.TorusGeometry(r, t, 12, 48);
+const HW = 3.7, BZ = -2.25;
+{ /* الأرض والجدران */
+ const f = new T.PlaneGeometry(10, 7.4); for (let i = 0; i < 4; i++) f.attributes.uv.setXY(i, f.attributes.uv.getX(i) * 6.2, f.attributes.uv.getY(i) * 4.6); add(f, M.marble, 0, 0, 1.4, [-Math.PI / 2, 0, 0]).castShadow = false;
+ const rg = add(new T.BoxGeometry(4.5, .018, 3), [M.curtain, M.curtain, std({ map: rug, color: "#a89a96", roughness: .95, bumpMap: cloth, bumpScale: .003, envMapIntensity: .2 }), M.curtain, M.curtain, M.curtain], 0, .009, .35); rg.castShadow = false;
+ add(bx(HW * 2, 3.4, .12), M.wood, 0, 1.7, BZ - .06); for (const s of [-1, 1]) { add(bx(.12, 3.4, 4), M.wood, s * (HW + .06), 1.7, BZ + 2); add(bx(.06, .18, 4), M.dark, s * (HW - .03), .09, BZ + 2); add(bx(.03, .03, 4), M.brass, s * (HW - .02), .98, BZ + 2) }
+ add(bx(HW * 2, .2, .05), M.dark, 0, .1, BZ + .025); add(bx(HW * 2, .16, .14), M.dark, 0, 3.3, BZ + .07); add(bx(HW * 2, .025, .16), M.brass, 0, 3.2, BZ + .08);
+ const panel = (x, y, w, h) => { for (const [a, b, c, d] of [[0, h / 2, w, .045], [0, -h / 2, w, .045], [-w / 2, 0, .045, h], [w / 2, 0, .045, h]]) add(bx(c, d, .035), M.dark, x + a, y + b, BZ + .018) };
+ panel(0, .55, 1.5, .55); for (const s of [-1, 1]) panel(s * 1.72, .42, 1.3, .3);
+ /* نافذتان وستائر */
+ const view = new T.MeshBasicMaterial({ map: city, color: new T.Color(1.15, 1.1, 1.05) });
+ for (const s of [-1, 1]) { const x = s * 1.75; const p = add(new T.PlaneGeometry(1.2, 2.1), view, x, 1.8, BZ + .012); p.castShadow = p.receiveShadow = false;
+  for (const [a, b, c, d] of [[0, 1.08, 1.34, .09], [0, -1.08, 1.34, .09], [-.63, 0, .09, 2.2], [.63, 0, .09, 2.2], [0, 0, .035, 2.1], [0, .4, 1.2, .035]]) add(bx(c, d, .07), M.dark, x + a, 1.8 + b, BZ + .035);
+  add(cy(.018, .018, 1.95), M.brass, x, 3.02, BZ + .16, [0, 0, Math.PI / 2]); for (const q of [-1, 1]) { add(new T.SphereGeometry(.035, 16, 12), M.brass, x + q * .98, 3.02, BZ + .16);
+   const g = new T.PlaneGeometry(.36, 2.86, 60, 12), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / .36 + .5, v = P.getY(i) / 2.86 + .5, pinch = 1 - .35 * Math.exp(-((v - .36) ** 2) * 60); P.setX(i, P.getX(i) * pinch); P.setZ(i, Math.sin(u * 34) * .032 * pinch) } g.computeVertexNormals(); const c = add(g, M.curtain, x + q * .8, 1.57, BZ + .17); c.material = M.curtain; M.curtain.side = T.DoubleSide; add(tor(.12, .012), M.brass, x + q * .8, 1.17, BZ + .17, [Math.PI / 2, 0, 0]).scale.set(1, .45, 1) } }
+ /* مكتبتان */
+ const spots = []; for (const s of [-1, 1]) { const x = s * 3.12; add(bx(1.08, 2.9, .05), M.dark, x, 1.5, BZ + .03); for (const q of [-1, 1]) add(bx(.05, 2.95, .36), M.wood, x + q * .54, 1.5, BZ + .18); add(bx(1.2, .09, .42), M.wood, x, 2.98, BZ + .2); add(bx(1.2, .02, .43), M.brass, x, 2.92, BZ + .2); add(bx(1.08, .62, .34), M.wood, x, .33, BZ + .18); for (const q of [-1, 1]) { add(bx(.46, .48, .02), M.dark, x + q * .25, .34, BZ + .36); add(new T.SphereGeometry(.016, 12, 10), M.brass, x + q * .06, .36, BZ + .385) }
+  for (let r = 0; r < 5; r++) { const y = .66 + r * .45; add(bx(1.04, .03, .33), M.wood, x, y, BZ + .18); let p = x - .5; const gap = (r + (s > 0 ? 1 : 0)) % 3 === 1; while (p < x + (gap ? .02 : .46)) { const t = .022 + rnd() * .03, h = .24 + rnd() * .11; spots.push([p + t / 2, y + .015 + h / 2, t, h, .19 + rnd() * .04]); p += t + .002 } if (gap) { add(cy(.05, .035, .02), M.brass, x + .27, y + .03, BZ + .2); add(cy(.012, .012, .1), M.brass, x + .27, y + .08, BZ + .2); add(new T.SphereGeometry(.075, 24, 18), M.brass, x + .27, y + .19, BZ + .2) } } }
+ const I = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), M.book, spots.length), mt = new T.Matrix4(), C = ["#5b1a1c", "#1f2f4a", "#23402f", "#6b4a25", "#2b2320", "#7a6a50", "#3d2233", "#8a2f22"]; spots.forEach(([x, y, w, h, d], i) => { I.setMatrixAt(i, mt.makeScale(w, h, d).setPosition(x, y, BZ + .2)); I.setColorAt(i, new T.Color(C[rnd() * 8 | 0])) }); I.castShadow = I.receiveShadow = true; room.add(I);
+ /* شعار ذهبي فوق الكرسي */
+ add(cy(.43, .43, .04, 64), M.dark, 0, 2.2, BZ + .03, [Math.PI / 2, 0, 0]); add(tor(.43, .03), M.brass, 0, 2.2, BZ + .06); const st = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? .12 : .29; st[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q) } add(new T.ExtrudeGeometry(st, { depth: .02, bevelSize: .012, bevelThickness: .016, bevelSegments: 3 }), M.brass, 0, 2.2, BZ + .055);
+ for (const s of [-1, 1]) { add(cy(.02, .02, .2), M.brass, s * .6, 1.95, BZ + .1); add(cy(.06, .09, .17, 32), M.shade, s * .6, 2.12, BZ + .1) }
+}
+{ /* المكتب والكرسي وما فوقه */
+ const z = .22; add(bx(2.3, .05, 1), M.gloss, 0, .745, z); add(bx(2.34, .014, 1.04), M.brass, 0, .715, z); add(rb(1.1, .006, .5, .003), M.leather, 0, .772, z - .16);
+ for (const s of [-1, 1]) { add(bx(.56, .64, .84), M.wood, s * .82, .39, z); add(bx(.62, .07, .9), M.dark, s * .82, .035, z); for (const [w, h, o, m] of [[.44, .46, .425, M.dark], [.36, .38, .432, M.wood]]) add(bx(w, h, .02), m, s * .82, .4, z + o); add(bx(.02, .46, .66), M.dark, s * 1.105, .4, z) }
+ add(bx(1.1, .6, .03), M.wood, 0, .41, z + .36); add(bx(.9, .42, .02), M.dark, 0, .41, z + .38); add(bx(.82, .34, .022), M.wood, 0, .41, z + .386);
+ const L = new T.Group(); L.position.set(0, .77, z - .2); L.rotation.y = 0; room.add(L); add(rb(.34, .014, .235, .006), M.steel, 0, .008, -.03, [0, 0, 0], L); add(bx(.28, .002, .1), M.black, 0, .016, -.005, [0, 0, 0], L); const lid = new T.Group(); lid.position.set(0, .014, .088); lid.rotation.x = .42; L.add(lid); add(rb(.34, .215, .008, .004), M.steel, 0, .108, 0, [0, 0, 0], lid); add(new T.PlaneGeometry(.32, .195), new T.MeshBasicMaterial({ color: "#dcecf8" }), 0, .108, -.006, [0, Math.PI, 0], lid).castShadow = false; add(new T.CircleGeometry(.016, 24), M.brass, 0, .115, .006, [0, 0, 0], lid);
+ /* مصباح وقلم وقهوة وأوراق واسم المكتب */
+ add(cy(.085, .1, .02), M.brass, .84, .78, z - .1); add(cy(.01, .01, .3), M.brass, .84, .93, z - .1); add(new T.CylinderGeometry(.075, .075, .3, 32, 1, true, 0, Math.PI), Object.assign(M.green, { side: T.DoubleSide }), .84, 1.08, z - .1, [0, -Math.PI / 2, Math.PI / 2]);
+ add(rb(.3, .018, .22, .006), M.leather, -.62, .78, z + .05, [0, .22, 0]); add(bx(.2, .006, .28), M.paper, -.62, .792, z - .0, [0, .12, 0]); add(cy(.005, .005, .14), M.brass, -.6, .8, z, [0, .5, Math.PI / 2]);
+ add(cy(.04, .03, .075), M.pot, .5, .81, z - .12); add(cy(.036, .036, .004), M.dark, .5, .845, z - .12); add(new T.TorusGeometry(.022, .006, 10, 24), M.pot, .545, .81, z - .12); add(cy(.07, .06, .01), M.pot, .5, .775, z - .12);
+ const tag = paint(512, 128, (g, w, h) => { g.fillStyle = "#c79643"; g.fillRect(0, 0, w, h); g.strokeStyle = "#5c3d10"; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = "#2a1708"; g.font = "600 74px 'Readex Pro',Tahoma"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText("المدير", w / 2, h / 2 + 4) });
+ add(new T.BoxGeometry(.34, .085, .02), [M.brass, M.brass, M.brass, M.brass, std({ map: tag, metalness: .55, roughness: .35 }), M.brass], -.5, .81, z + .38, [-.3, 0, 0]);
+ const c = chair = new T.Group(); room.add(c); add(rb(.6, .13, .56, .05), M.leather, 0, .43, .02, [0, 0, 0], c); add(rb(.62, .82, .13, .06), M.leather, 0, .9, -.29, [-.1, 0, 0], c); add(rb(.5, .2, .1, .05), M.leather, 0, 1.2, -.27, [-.1, 0, 0], c); for (const s of [-1, 1]) { add(rb(.08, .06, .44, .03), M.leather, s * .34, .66, -.02, [0, 0, 0], c); add(bx(.035, .2, .05), M.brass, s * .34, .54, .08, [0, 0, 0], c) } add(cy(.035, .035, .28), M.brass, 0, .23, 0, [0, 0, 0], c); for (let i = 0; i < 5; i++) { const a = i * 1.2566; add(bx(.05, .035, .32), M.brass, Math.sin(a) * .16, .085, Math.cos(a) * .16, [0, a, 0], c); add(new T.SphereGeometry(.032, 14, 10), M.black, Math.sin(a) * .31, .034, Math.cos(a) * .31, [0, 0, 0], c) }
+}
+{ /* كرة أرضية وكنبة ونبتة */
+ const map = paint(512, 256, (g, w, h) => { g.fillStyle = "#3b5f6d"; g.fillRect(0, 0, w, h); g.fillStyle = "#b79a5f"; for (const [x, y, a, b] of [[110, 80, 48, 34], [140, 160, 24, 44], [270, 75, 34, 24], [280, 140, 32, 46], [370, 78, 74, 36], [430, 175, 28, 18]]) { g.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * 6.283, r = .75 + rnd() * .4; g.lineTo(x + Math.cos(t) * a * r, y + Math.sin(t) * b * r) } g.fill() } });
+ const g = new T.Group(); g.position.set(-2.35, 0, -.55); room.add(g); add(new T.SphereGeometry(.31, 48, 32), std({ map, roughness: .35 }), 0, .85, 0, [0, 2.6, .4], g); add(tor(.36, .014), M.brass, 0, .85, 0, [0, .5, .4], g); add(tor(.37, .025), M.wood, 0, .85, 0, [Math.PI / 2, 0, 0], g); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .78; add(cy(.018, .024, .84), M.wood, Math.sin(a) * .33, .42, Math.cos(a) * .33, [0, 0, 0], g) } add(cy(.2, .2, .025), M.wood, 0, .22, 0, [0, 0, 0], g);
+ const s = new T.Group(); s.position.set(2.85, 0, -.2); s.rotation.y = -1.05; room.add(s); add(rb(1.5, .2, .72, .06), M.leather, 0, .28, 0, [0, 0, 0], s); for (const q of [-1, 1]) { add(rb(.7, .16, .6, .06), M.leather, q * .355, .42, .05, [0, 0, 0], s); add(rb(.7, .46, .18, .07), M.leather, q * .355, .66, -.26, [-.16, 0, 0], s); add(rb(.17, .5, .76, .07), M.leather, q * .8, .42, 0, [0, 0, 0], s); for (const w of [-.28, .28]) add(cy(.022, .016, .16), M.brass, q * .72, .08, w, [0, 0, 0], s) }
+ const leaf = new T.PlaneGeometry(.11, .62, 4, 14), P = leaf.attributes.position; for (let i = 0; i < P.count; i++) { const v = P.getY(i) / .62 + .5; P.setX(i, P.getX(i) * Math.sin(Math.PI * Math.min(1, v * .93 + .07)) * 1.25); P.setY(i, v * .62); P.setZ(i, -v * v * .3 + Math.abs(P.getX(i)) * .5) } leaf.computeVertexNormals();
+ for (const [x, z] of [[-3.15, -.95], [2.3, -1.65]]) { add(cy(.19, .14, .36), M.pot, x, .18, z); add(tor(.19, .012), M.brass, x, .36, z, [Math.PI / 2, 0, 0]); for (let i = 0; i < 22; i++) { const a = i * 2.4, e = add(leaf, M.leaf, x + Math.sin(a) * .05, .34 + i * .012, z + Math.cos(a) * .05, [0, 0, 0]); e.rotation.order = "YXZ"; e.rotation.set(-.15 - (1 - i / 22) * .75, a + Math.PI, 0); e.scale.setScalar(.85 + rnd() * .55) } }
+}
+/* الإضاءة */
+S.add(new T.HemisphereLight("#ffe9cf", "#4a2c1c", .3));
+const sun = new T.DirectionalLight("#ffe9d2", 1.75); sun.position.set(-4.2, 4.3, 3.6); sun.target.position.set(0, .7, -.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0003; sun.shadow.normalBias = .012; sun.shadow.radius = 4; Object.assign(sun.shadow.camera, { left: -4.4, right: 4.4, top: 3.6, bottom: -3, near: .5, far: 14 }); S.add(sun, sun.target);
+const rim = new T.DirectionalLight("#ffc594", .9); rim.position.set(2.4, 2.2, -2.6); S.add(rim); for (const [x, y, z, i, d] of [[.84, 1, .25, .7, 1.4], [-.6, 2.15, BZ + .35, .9, 2.6], [.6, 2.15, BZ + .35, .9, 2.6]]) { const l = new T.PointLight("#ffbf70", i, d, 2); l.position.set(x, y, z); S.add(l) }
+
+/* ---------- الإنسان ---------- */
+const tl = new T.TextureLoader(), tx = (n, c) => tl.loadAsync("ceo_" + n).then(t => { if (c) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t });
+const [gl, bc, hc, bn, hn, op] = await Promise.all([new T.GLTFLoader().loadAsync("ceo.glb"), tx("body_color.jpg", 1), tx("head_color.jpg", 1), tx("body_normal.jpg"), tx("head_normal.jpg"), tx("opacity_color.webp", 1)]);
+const man = gl.scene, B = {}; man.scale.setScalar(.01); S.add(man);
+const skin = { body: std({ map: bc, color: "#d2c8c2", normalMap: bn, roughness: .8, envMapIntensity: .28 }), head: std({ map: hc, color: "#c9bab1", normalMap: hn, roughness: .56, envMapIntensity: .5 }), opacity: std({ map: op, alphaTest: .6, side: T.DoubleSide, roughness: .6, envMapIntensity: .4 }) };
+man.traverse(o => { if (o.isBone) B[o.name.replace("Bip01_", "")] = o; if (o.isSkinnedMesh) { o.material = skin[o.material.name]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false } });
+skin.opacity.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", T.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0")) };
+{ const h = []; man.traverse(o => { if (o.material === skin.opacity) h.push(o) }); for (const o of h) { const e = o.clone(); e.material = skin.opacity.clone(); e.material.onBeforeCompile = skin.opacity.onBeforeCompile; Object.assign(e.material, { transparent: true, depthWrite: false, alphaTest: .02 }); e.castShadow = e.receiveShadow = o.receiveShadow = false; e.renderOrder = 2; e.bind(o.skeleton, o.bindMatrix); o.parent.add(e) } }
+/* ---------- الحركة: تسجيلات حركة حقيقية من Rocketbox، وفوقها الكتابة والنظر وتعابير الوجه ---------- */
+const all = Object.values(B), rest = all.map(b => [b, b.quaternion.clone(), b.position.clone()]), Q = T.Quaternion, Y = new V(0, 1, 0), Z = new V(0, 0, 1);
+const wp = b => b.getWorldPosition(new V()), wq = b => b.getWorldQuaternion(new Q()), turn = (b, q) => { const p = wq(b.parent); b.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); b.updateMatrixWorld(true) };
+const spin = (n, x, y, z, a) => turn(B[n], new Q().setFromAxisAngle(new V(x, y, z), a)), aim = (a, b, d) => turn(a, new Q().setFromUnitVectors(wp(b).sub(wp(a)).normalize(), d.clone().normalize()));
+/* مفصلان يوصلان اليد إلى نقطة محددة */
+const reach = (a, b, c, t, pole) => { const A = wp(a), la = wp(b).distanceTo(A), lb = wp(c).distanceTo(wp(b)), d = t.clone().sub(A), D = Math.min(d.length(), la + lb - .002); d.normalize(); const p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), k = (la * la + D * D - lb * lb) / (2 * la * D); aim(a, b, d.clone().multiplyScalar(la * k).addScaledVector(p, la * Math.sqrt(Math.max(0, 1 - k * k)))); aim(b, c, t.clone().sub(wp(b))) };
+const face = (h, f, th, df, dt) => { const bas = (a, b) => { a = a.clone().normalize(); b = b.clone().addScaledVector(a, -b.dot(a)).normalize(); return new Q().setFromRotationMatrix(new T.Matrix4().makeBasis(a, b, a.clone().cross(b))) }, H = wp(h); turn(h, bas(df, dt).multiply(bas(wp(f).sub(H), wp(th).sub(H)).invert())) };
+man.updateMatrixWorld(true);
+const inv = {}, fwd = {}; for (const n in B) { inv[n] = wq(B[n].parent).invert(); fwd[n] = Z.clone().applyQuaternion(wq(B[n]).invert()) } /* محسوبة والوجه للأمام */
+const shift = (n, x, y, z) => B[n].position.add(new V(x, y, z).applyQuaternion(inv[n])); /* بالسنتيمتر وبالنسبة للرأس */
+const mv = await fetch("moves.json").then(r => r.json()), bs = mv.bones.map(n => n === "Bip01" ? man.getObjectByName(n) : B[n]), C = {};
+for (const k in mv.clips) { const c = mv.clips[k], s = atob(c.d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); C[k] = { a: new Int16Array(u.buffer), fps: c.fps, n: c.n, dur: (c.n - 1) / c.fps } }
+const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, mix = (a, b, k) => a + (b - a) * k, W = 3 + bs.length * 4, qa = new Q(), qb = new Q(), qy = new Q();
+const hips = (k, t) => { const c = C[k], f = Math.max(0, Math.min(c.n - 1.001, t * c.fps)), i = f | 0; return new V(...[0, 1, 2].map(j => mix(c.a[i * W + j], c.a[i * W + W + j], f - i) / 100)) };
+/* طبقة حركة فوق ما قبلها: مكانها ووجهتها في الغرفة، ووزنها من 0 إلى 1 */
+const put = (k, t, w, x, z, yaw, inPlace) => { if (w <= 0) return; const c = C[k], f = Math.max(0, Math.min(c.n - 1.001, t * c.fps)), i = f | 0, p = hips(k, t); if (inPlace) p.z = 0; qy.setFromAxisAngle(Y, yaw); p.applyQuaternion(qy).add(new V(x * 100, 0, z * 100)); bs[0].position.lerp(p, w);
+ bs.forEach((b, j) => { const o = i * W + 3 + j * 4; qa.fromArray(c.a, o).normalize().slerp(qb.fromArray(c.a, o + W).normalize(), f - i); if (!j) qa.premultiply(qy); b.quaternion.slerp(qa, w) }) };
+/* مشي على مسار: الخطوة مربوطة بالمسافة حتى لا تنزلق القدم */
+const STEP = .01 * hips("walk", 9).z, STOP = .01 * hips("halt", 9).z, SPEED = 1.2, EASE = .7;
+const road = pts => { const c = new T.CatmullRomCurve3(pts.map(([x, z]) => new V(x, 0, z)), false, "centripetal"), L = c.getLength(), S1 = L - STOP, T1 = S1 / SPEED + EASE / 2, rate = SPEED * C.walk.dur / STEP; const yawAt = s => { const d = c.getTangentAt(Math.max(0, Math.min(1, s / L))); return Math.atan2(d.x, d.z) };
+ return { end: T1 + C.halt.dur / rate, halt: t => (t - T1) * rate, yaw: yawAt(L), go(t, w, yawEnd = null) { if (t <= 0) return; const h = (t - T1) * rate, s = h < 0 ? SPEED * (t < EASE ? t * t / 2 / EASE : t - EASE / 2) : S1 + hips("halt", h).z / 100, p = c.getPointAt(Math.min(1, s / L)); let y = yawAt(s); if (yawEnd !== null) y = mix(y, yawEnd, ss(.5, 1.3, h)); const ph = (((s - S1) / STEP) % 1 + 1) % 1; h < 0 ? put("walk", ph * C.walk.dur, w, p.x, p.z, y, 1) : put("halt", h, w, p.x, p.z, y, 1) } } };
+const SIT = -.6, BACK = -.86, UP = 2.1, up = hips("rise", UP), stand = [up.x / 100, BACK + up.z / 100], FRONT = [1.62, 1.3, -.08];
+const out = road([stand, [1.1, -.63], [1.54, -.34], [1.68, .35], FRONT]), home = road([FRONT, [1.7, 1.6], [2, 1.78], [2.28, 1.5], [2.1, .8], [1.82, .3], [1.62, -.15], [1.2, -.6], stand]);
+let place = "desk", dest = "desk", run = null, since = 0, gaze = new V(0, .9, .2), gw = 0, smile = .6, blink = 2, saw = 0, hold = new V(), last = 0;
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s) };
+/* يداه على لوحة المفاتيح: دفعات كتابة ووقفات قصيرة */
+const typing = (t, w) => { if (w <= 0) return; const busy = ss(.28, .42, .5 + .5 * Math.sin(t * .9) * Math.sin(t * .37 + 1)), old = [];
+ for (const [k, s] of [["L", 1], ["R", -1]]) for (const n of ["UpperArm", "Forearm", "Hand", "Finger0", "Finger1", "Finger11", "Finger2", "Finger21", "Finger3", "Finger31", "Finger4", "Finger41"]) { const b = B[k + "_" + n]; old.push([b, b.quaternion.clone()]); if (/Finger/.test(n)) b.quaternion.copy(rest[all.indexOf(b)][1]) }
+ man.updateMatrixWorld(true);
+ for (const [k, s] of [["L", 1], ["R", -1]]) { const e = s * 1.7, x = s * .095 + Math.sin(t * 1.3 + e) * .012 * busy, bob = Math.sin(t * 7.3 + e) * .0025 * busy; reach(B[k + "_UpperArm"], B[k + "_Forearm"], B[k + "_Hand"], new V(x, .842 + bob, -.135 + Math.sin(t * .8 + e) * .008), new V(s * .5, -1, -.45)); face(B[k + "_Hand"], B[k + "_Finger2"], B[k + "_Finger0"], new V(-s * .16, -.26, 1), new V(-s, -.2, 0));
+  for (let i = 1; i < 5; i++) { const q = t * 6.5 + (s > 0 ? 0 : .5), c = Math.floor(q), hit = (hash(c + s * 31) * 4 | 0) + 1 === i ? Math.sin((q - c) * Math.PI) * busy : 0; spin(`${k}_Finger${i}`, 1, 0, 0, .12 + hit * .3); spin(`${k}_Finger${i}1`, 1, 0, 0, .38 + hit * .1) } }
+ for (const [b, q] of old) { qa.copy(b.quaternion); b.quaternion.copy(q).slerp(qa, w) } };
+/* يلف الرقبة والرأس نحو نقطة، ثم العينان */
+const look = (n, to, w, max) => { const q = new Q().setFromUnitVectors(fwd[n].clone().applyQuaternion(wq(B[n])), to.clone().sub(wp(B[n])).normalize()), a = 2 * Math.acos(Math.min(1, Math.abs(q.w))); return new Q().slerp(q, w * Math.min(1, max / (a + 1e-4))) };
+const live = t => { const dt = still ? 1 : Math.min(.1, Math.max(0, t - last)); last = t; rest.forEach(([b, q, p]) => { b.quaternion.copy(q); b.position.copy(p) }); if (!run && dest !== place) { run = dest; since = t; hold.x = t }
+ let u = t - since, rt = 0, rz = SIT, type = 0, eye = null, cam1 = 0, glad = .6;
+ /* ما يفعله وهو جالس: كتابة، ثم ينظر حوله، ثم كتابة، ثم يفكر */
+ const desk = (u, w) => { const c = u % 50, a = ss(12, 12.7, c) * (1 - ss(20, 20.7, c)), b = ss(32.5, 33.2, c) * (1 - ss(48.4, 49.2, c)); put("sit", t % C.sit.dur, 1, 0, SIT, 0); put("look", c - 12.1, a * w, 0, SIT, 0); put("think", c - 32.5, b * w, 0, SIT, 0); if (a + b > .5) eye = 0; return (1 - Math.max(a, b)) * w };
+ const front = (u, w) => { put("idle", t % C.idle.dur, 1, ...FRONT); const c = u % 9; put("wave", c, w * ss(0, .25, c) * (1 - ss(2.55, 2.83, c)), ...FRONT); glad = 1.25 };
+ if (!run) { if (place === "desk") { type = desk(u, 1); if (u % 12 > 8.5 && u % 12 < 10.6) cam1 = .75 } else { rt = UP; rz = BACK; front(u, 1); cam1 = .85 } }
+ else if (run === "front") { type = desk(u + saw, 1 - ss(0, .5, u)); rz = mix(SIT, BACK, ss(.3, 1, u)); rt = Math.max(0, u - .9); put("sit", t % C.sit.dur, ss(.1, .5, u), 0, rz, 0); put("rise", rt, ss(.7, 1, u), 0, rz, 0); const w = u - .9 - UP; out.go(w, ss(0, .45, w), FRONT[2]); put("idle", t % C.idle.dur, ss(out.end - .7, out.end, w), ...FRONT); cam1 = ss(.2, .8, u) * .35 + ss(1, 2, w) * .45; glad = 1; if (w >= out.end) { run = null; place = "front"; since = t } }
+ else { front(u + saw, 1 - ss(0, .4, u)); const w = u - .15; home.go(w, ss(0, .45, w)); const p = w - home.end + .75, r = p - 1.25; rt = UP; rz = BACK; glad = .7;
+  if (p > 0) { const k = ss(0, 1.35, p), y = mix(home.yaw, Math.PI / 2, k); put("idle", t % C.idle.dur, ss(0, .5, p), ...stand, y); put("walk", (p * .9) % C.walk.dur, .5 * Math.sin(Math.PI * Math.min(1, p / 1.35)), ...stand, y, 1); cam1 = .5 * Math.sin(Math.PI * k) }
+  if (r > 0) { rt = Math.max(0, UP - r); put("rise", rt, ss(0, .35, r), 0, BACK, 0); const e = r - UP; rz = mix(BACK, SIT, ss(-.1, .7, e)); if (e > -.1) put("sit", t % C.sit.dur, ss(-.1, .3, e), 0, rz, 0); type = ss(.4, 1, e); if (e > 1) { run = null; place = "desk"; since = t } } }
+ saw = run ? saw : t - since; chair.position.z = rz - .02; chair.rotation.y = 1.25 * ss(.35, 1.9, rt);
+ man.updateMatrixWorld(true);
+ /* العينان تسبقان الرأس */
+ const to = cam1 > .05 ? cam.position : type > .5 ? new V(Math.sin(t * .7) * .06, .9, .12) : null, k = 1 - Math.exp(-dt * 5); if (to) gaze.lerp(to, k); gw += ((cam1 || (type > .5 ? .55 : 0)) - gw) * k; const q = new Q().slerp(look("Head", gaze, gw, .75), .35); turn(B.Neck, q); for (const s of ["L", "R"]) turn(B[s + "_Clavicle"], q.clone().invert()); /* الذراعان معلقتان بالرقبة في هذا الهيكل */ turn(B.Head, look("Head", gaze, gw, .55)); typing(t, type);
+ const j = Math.floor(t * 1.3), dart = new V(hash(j) - .5, hash(j + 9) - .5, 0).multiplyScalar(cam1 ? .05 : .03); if (to) for (const s of ["L", "R"]) turn(B[s + "Eye"], look(s + "Eye", to.clone().add(dart), .9, .36));
+ smile += (glad - smile) * k * .5; for (const s of ["L", "R"]) { const q = s === "L" ? 1 : -1; shift(s + "MouthCorner", q * .35 * smile, .45 * smile, -.1 * smile); shift(s + "Cheek", 0, .3 * smile, .1 * smile); shift(s + "InnerEyebrow", 0, .12 * smile, 0) }
+ if (t > blink + .18) blink = t + 1.2 + Math.random() * 4; const c = t > blink ? Math.sin((t - blink) / .18 * Math.PI) : 0; for (const s of ["L", "R"]) { shift(s + "EyeBlinkTop", 0, -.2 - .85 * c, 0); shift(s + "EyeBlinkBottom", 0, .06 + .15 * c, 0) } };
+
+/* ---------- الكاميرا ---------- */
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches, el = R.domElement; let yaw = .3, pitch = .2, close = 0, drag = null; const at = new V(0, 1.12, -.1), want = { at: new V(), d: 5 }; let dist = 6, then = 0;
+const goal = () => { const tall = innerWidth < innerHeight; if (close) { want.at.copy(wp(B.Head)).add(new V(0, .07, .05)); want.d = tall ? 1.5 : 1.25 } else { const h = wp(B.Pelvis), f = dest === "front" ? 1 : 0; want.at.set(f * (h.x - (tall ? .05 : .62)), tall ? 1.1 : f ? 1.02 : 1.2, f ? h.z * .7 : -.1); want.d = Math.max(f ? 5 : 4.9, (tall ? 1 : 1.8) / (.268 * innerWidth / innerHeight)) } };
+const view = snap => { goal(); const now = performance.now(), k = snap ? 1 : 1 - Math.exp(-(now - then) / 260); then = now; at.lerp(want.at, k); dist += (want.d - dist) * k; cam.position.set(at.x + Math.sin(yaw) * Math.cos(pitch) * dist, at.y + Math.sin(pitch) * dist, at.z + Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(at) };
+/* ---------- العدسة: ظل التلامس، ضبابية الخلفية، توهج خفيف، وتدرج دافئ ---------- */
+const VS = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", NEED = "varying vec2 v; uniform sampler2D tD; uniform vec2 px; uniform vec4 lens; float dz(vec2 u){ float d = texture2D(tD, u).x; return lens.x * lens.y / (lens.y - d * (lens.y - lens.x)); } float ign(vec2 p){ return fract(52.98 * fract(dot(p, vec2(.0671, .00584)))); }";
+const U = { tC: { value: null }, tD: { value: null }, tA: { value: null }, px: { value: new T.Vector2() }, lens: { value: new T.Vector4(cam.near, cam.far, 1, 1) }, focus: { value: new T.Vector2(5, 0) } };
+const aoM = new T.ShaderMaterial({ uniforms: U, vertexShader: VS, depthTest: false, fragmentShader: NEED + `vec3 P(vec2 u){ return vec3((u * 2. - 1.) * lens.zw, 1.) * dz(u); }
+void main(){ vec3 p = P(v); if (p.z > 25.) { gl_FragColor = vec4(1.); return; } vec2 e = px * 2.; vec3 a = P(v + vec2(e.x, 0.)) - p, b = p - P(v - vec2(e.x, 0.)), c = P(v + vec2(0., e.y)) - p, d = p - P(v - vec2(0., e.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if (n.z > 0.) n = -n;
+ float o = 0., q = ign(gl_FragCoord.xy) * 6.283; for (int i = 0; i < 14; i++) { float r = (float(i) + .5) / 14., g = float(i) * 2.4 + q; vec2 s = v + vec2(cos(g), sin(g)) * r * .3 / (p.z * lens.zw * 2.); vec3 w = P(s) - p; float l = length(w) + 1e-4; o += max(0., dot(w / l, n) - .12) * smoothstep(.45, .1, l); } gl_FragColor = vec4(vec3(clamp(1. - o / 14. * 2.6, 0., 1.)), 1.); }` });
+const lensM = new T.ShaderMaterial({ uniforms: U, vertexShader: VS, depthTest: false, fragmentShader: NEED + `uniform sampler2D tC, tA; uniform vec2 focus; float coc(float z){ return min(abs(1. / focus.x - 1. / z) * focus.y, 1.); }
+void main(){ float z = dz(v), me = coc(z), ao = 0., wt = 0.; for (int x = -1; x < 3; x++) for (int y = -1; y < 3; y++) { vec2 u = v + (vec2(x, y) - .5) * px * 2.; float w = step(abs(dz(u) - z), .12 * z) + .001; ao += texture2D(tA, u).r * w; wt += w; }
+ vec3 c = textureLod(tC, v, 0.).rgb, s = c; float t = 1.; if (focus.y > .01) for (int i = 0; i < 36; i++) { float r = sqrt((float(i) + .5) / 36.), g = float(i) * 2.4 + ign(gl_FragCoord.xy); vec2 u = v + vec2(cos(g), sin(g)) * r * px.y * vec2(px.x / px.y, 1.) * .014 / px.y; float zz = dz(u), k = coc(zz); if (zz > z) k = min(k, me); float w = smoothstep(r - .12, r + .12, k); s += min(textureLod(tC, u, 0.).rgb, 4.) * w; t += w; } c = s / t * mix(vec3(.34, .24, .2), vec3(1.), ao / wt);
+ vec3 b = vec3(0.); for (float l = 3.; l < 7.; l++) b += max(textureLod(tC, v, l).rgb - .62, 0.); c += b * .1; vec2 d = v - .5; c *= 1. - dot(d, d) * .75; float g = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(g), c, .93) * mix(vec3(.95, .98, 1.06), vec3(1.04, 1., .95), smoothstep(0., .5, g)); gl_FragColor = vec4(c + (ign(gl_FragCoord.xy) - .5) / 200., 1.);
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+}` });
+const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; let shot, aoT;
+const size = () => { const w = R.domElement.width, h = R.domElement.height; shot?.dispose(); shot?.depthTexture.dispose(); aoT?.dispose(); shot = new T.WebGLRenderTarget(w, h, { samples: 4, type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }); aoT = new T.WebGLRenderTarget(w >> 1, h >> 1); U.px.value.set(1 / w, 1 / h); const k = Math.tan(cam.fov * Math.PI / 360); U.lens.value.set(cam.near, cam.far, k * cam.aspect, k) };
+const draw = () => { U.tC.value = U.tD.value = U.tA.value = null; R.setRenderTarget(shot); R.render(S, cam); U.tD.value = shot.depthTexture; quad.material = aoM; R.setRenderTarget(aoT); R.render(quad, flat); U.tC.value = shot.texture; U.tA.value = aoT.texture; U.focus.value.set(cam.position.distanceTo(wp(B.Head)), close ? 1.5 : .5); quad.material = lensM; R.setRenderTarget(null); R.render(quad, flat) };
+let sharp = 2, slow = 0; const fit = () => { R.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); size() }; addEventListener("resize", () => { fit(); once() });
+const once = () => { for (let i = still ? 6 : 1; i--;) live(still ? 1 : performance.now() / 1000); view(1); draw() };
+el.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, yaw, pitch]; el.setPointerCapture(e.pointerId) }); el.addEventListener("pointermove", e => { if (!drag) return; yaw = Math.max(-.75, Math.min(.75, drag[2] - (e.clientX - drag[0]) * .004)); if (e.pointerType === "mouse") pitch = Math.max(.02, Math.min(.6, drag[3] + (e.clientY - drag[1]) * .003)); if (still) once() }); for (const n of ["pointerup", "pointercancel"]) el.addEventListener(n, () => drag = null);
+const show = v => { close = v === "face"; if (close) pitch = .04; else { pitch = .2; dest = v === "need" ? "front" : "desk"; if (still) place = dest } document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); if (still) once() };
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+fit(); once(); msg.remove(); window.lab = { R, S, cam, B, show, live, view, draw, size, state: () => [place, run, last - since], skin, set: (y, p) => { yaw = y; pitch = p } };
+if (!still) { let last = 0; const loop = ms => { requestAnimationFrame(loop); if (ms - last < 30) return; slow = ms - last > 55 && ms - last < 400 ? slow + 1 : Math.max(0, slow - .25); if (slow > 20 && sharp > 1) { sharp = sharp > 1.5 ? 1.5 : 1; slow = 0; fit() } last = ms; live(ms / 1000); view(); draw() }; requestAnimationFrame(loop) }
+})().catch(e => { console.error(e); msg.textContent = "تعذّر تحميل المشهد. حدّث الصفحة." });
+}</script></body></html>
