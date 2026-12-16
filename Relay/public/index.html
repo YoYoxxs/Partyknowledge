@@ -132,7 +132,7 @@
 
   <!-- Card draft -->
   <section class="screen" id="s-draft">
-    <h2>Pick one card (secret)</h2>
+    <h2>Pick a card - first come, first served!</h2>
     <div class="timer" id="dtimer"></div>
     <div class="opts" id="cards"></div>
   </section>
@@ -456,7 +456,7 @@
       if (taken) c.title = c.title.slice(2);
       const b = cardEl(c, "button");
       if (c.title.startsWith("Mystery")) b.classList.add("mystery");
-      if (taken) { b.disabled = true; b.classList.add("taken"); b.querySelector(".d").textContent = "Taken"; }
+      if (taken) { b.disabled = true; b.classList.add("taken"); b.querySelector(".d").textContent = "Taken by another player"; }
       b.onclick = () => {
         game("pick", i);
         buzz(30);
