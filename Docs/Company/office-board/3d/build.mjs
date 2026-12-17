@@ -24,7 +24,7 @@ ${fs.readFileSync(S + "src_ui.js", "utf8")}
 }`;
 const MOCK = pub ? "" : "<script>" + fs.readFileSync(S + "mockdb.js", "utf8").replace("SAMPLE", () => fs.readFileSync(S + "sample.json", "utf8")) + "</script>";
 const html = fs.readFileSync(S + "head.html", "utf8") + MOCK + licence + `<div id="stage" role="img" aria-label="مبنى الشركة، مشهد ثلاثي الأبعاد لتسعة مكاتب وغرفة اجتماعات"></div>
-<header><div><h1 id="title">مكتب الشركة</h1><p id="live" role="status">أفتح أنوار المكتب…</p></div><div class="acts"><button id="pill" hidden></button><button id="out" hidden>كل المكاتب</button></div></header><div id="msg" role="status">جاري بناء المكاتب…</div>
+<header><div><h1 id="title">مكتب الشركة</h1><p id="live" role="status">أفتح أنوار المكتب…</p></div><div class="acts"><a id="bell" href="http://127.0.0.1:47613/office-check" target="_blank" rel="noopener">شيك الآن</a><button id="pill" hidden></button><button id="out" hidden>كل المكاتب</button></div></header><div id="msg" role="status">جاري بناء المكاتب…</div>
 <div id="tags"></div><div id="hots" hidden></div>
 <aside id="side" aria-labelledby="who" hidden><div class="top"><div><h2 id="who"></h2><p id="sub"></p></div><button id="near">وجهه عن قرب</button><button id="back">رجوع</button></div><div id="tabs" role="tablist" aria-label="لوحة المدير" hidden></div><div id="body" tabindex="-1"></div></aside><div id="toast" role="status"></div>
 ` + ["build/three.min.js", "examples/js/loaders/GLTFLoader.js", "examples/js/environments/RoomEnvironment.js", "examples/js/geometries/RoundedBoxGeometry.js", "examples/js/utils/BufferGeometryUtils.js"].map(f => `<script src="${cdn}${f}"></script>`).join("\n") + "\n<script>" + js + "</script></body></html>\n";

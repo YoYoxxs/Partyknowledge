@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تجربة مكاتب الشركة</title>
-<meta name="claude:search" content="A live 3D office building in Arabic with nine realistic men, each in his own office. Opening an office shows what he is doing or learning, his steps, tasks and rank from 1 to 10. The manager's office has a control board to answer staff requests and give tasks, a daily summary, and a board of all ten ranks.">
+<meta name="claude:search" content="A live 3D office building in Arabic with nine realistic men, each in his own office. Opening an office shows what he is doing or learning, his steps, tasks and rank from 1 to 10. The manager's office has a control board to answer staff requests and give tasks, a daily summary, and a board of all ten ranks. A button on a computer tells the manager to check the replies now.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
 <style>
@@ -33,7 +33,7 @@ h3{font-size:15px;font-weight:600;color:#e8bd66;margin-bottom:6px!important}h4{f
 .need{background:#ffc53d;color:#20140c;border-radius:12px;padding:14px;display:grid;gap:8px}.need small{color:#4b3410}.need button{background:#fff3d0;border-color:#7a5712;color:#20140c}.opts{display:flex;flex-wrap:wrap;gap:8px}.need .opts button{flex:1 1 130px;background:#20140c;color:#fff;font-weight:600}.said{font-weight:600}
 form{display:grid;gap:4px;margin-top:8px}.need form{margin:0}label{font-size:13.5px}form div{display:flex;gap:8px;align-items:stretch}textarea{flex:1;font:inherit;font-size:16px;color:#20140c;background:#fffaf0;border:1px solid #7a5712;border-radius:10px;padding:9px 10px;min-height:44px;resize:vertical}textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}.need textarea:focus-visible,.need button:focus-visible{outline-color:#20140c}form button{flex:none;white-space:nowrap;font-size:14px}
 .mini{min-height:36px;padding:0 10px;font-size:14px}.counts{display:flex;flex-wrap:wrap;gap:6px 18px}.counts b{font-size:22px;color:#ffdf9c}
-.team>li{border-top:1px solid #4a3720;padding-top:12px;display:grid;gap:6px}.team>li:first-child{border:0;padding:0}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{font-size:14px;padding:0 12px}
+.team>li{border-top:1px solid #4a3720;padding-top:12px;display:grid;gap:6px}.team>li:first-child{border:0;padding:0}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{font-size:14px;padding:0 12px}#bell{display:inline-flex;align-items:center;min-height:44px;border-radius:10px;border:1px solid #c79a45;background:#241710;color:#ffdf9c;padding:0 12px;font-size:14px;text-decoration:none;white-space:nowrap}#bell:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(pointer:coarse),(max-width:520px){#bell{display:none}}
 #body .ranks{list-style:none;padding:0;display:grid;gap:12px}.ranks li{display:flex;gap:12px}.num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#4a3720}.ranks li[data-on="1"] .num{background:#e0b45c;color:#20140c}#side .on{margin-top:6px}
 .bar{height:10px;border-radius:9px;background:#4a3720;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:#e0b45c}
 #toast{position:fixed;inset-inline:16px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#fff3d0;color:#20140c;border-radius:10px;padding:10px 18px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
@@ -65,7 +65,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 <div id="stage" role="img" aria-label="مبنى الشركة، مشهد ثلاثي الأبعاد لتسعة مكاتب وغرفة اجتماعات"></div>
-<header><div><h1 id="title">مكتب الشركة</h1><p id="live" role="status">أفتح أنوار المكتب…</p></div><div class="acts"><button id="pill" hidden></button><button id="out" hidden>كل المكاتب</button></div></header><div id="msg" role="status">جاري بناء المكاتب…</div>
+<header><div><h1 id="title">مكتب الشركة</h1><p id="live" role="status">أفتح أنوار المكتب…</p></div><div class="acts"><a id="bell" href="http://127.0.0.1:47613/office-check" target="_blank" rel="noopener">شيك الآن</a><button id="pill" hidden></button><button id="out" hidden>كل المكاتب</button></div></header><div id="msg" role="status">جاري بناء المكاتب…</div>
 <div id="tags"></div><div id="hots" hidden></div>
 <aside id="side" aria-labelledby="who" hidden><div class="top"><div><h2 id="who"></h2><p id="sub"></p></div><button id="near">وجهه عن قرب</button><button id="back">رجوع</button></div><div id="tabs" role="tablist" aria-label="لوحة المدير" hidden></div><div id="body" tabindex="-1"></div></aside><div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
