@@ -171,6 +171,8 @@ export class Room extends DurableObject {
     } catch {
       return;
     }
+    // Every field of a real message is plain text or a number; anything nested is junk.
+    if (!m || typeof m !== "object" || Object.values(m).some((f) => f && typeof f === "object")) return;
 
     if (a.role === "host") {
       if (m.op !== "send") return;
@@ -245,11 +247,17 @@ export class Room extends DurableObject {
       // Selfie: kept only while this room is open, then deleted with everything else.
       const match = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(m.data ?? ""));
       if (!match) return;
+      let raw;
+      try {
+        raw = atob(match[2]);
+      } catch {
+        return; // broken base64
+      }
       const keyBytes = new Uint8Array(8);
       crypto.getRandomValues(keyBytes);
       const key = [...keyBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
       // Stored as raw bytes in 100 KB pieces (one stored value may be at most 128 KB).
-      const bin = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+      const bin = Uint8Array.from(raw, (c) => c.charCodeAt(0));
       const PART = 100 * 1024;
       const parts = Math.ceil(bin.length / PART);
       for (let i = 0; i < parts; i++) await this.ctx.storage.put(`photo:${a.id}:${i}`, bin.slice(i * PART, (i + 1) * PART));
