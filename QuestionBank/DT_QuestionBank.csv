@@ -560,3 +560,79 @@ FOO_FST_0012,"Food & Culture","Festivals & Traditions",Hard,"In which country is
 FOO_FST_0013,"Food & Culture","Festivals & Traditions",Hard,"Which Saudi heritage festival near Riyadh is famous for camel races and folk dances?","None","None",False,"(""Janadriyah"",""Souq Okaz"",""Riyadh Season"",""AlUla Moments"")","()",0
 FOO_FST_0014,"Food & Culture","Festivals & Traditions",Hard,"What is the Scottish New Year's Eve celebration called?","None","None",False,"(""Hogmanay"",""Beltane"",""Samhain"",""Burns Night"")","()",0
 FOO_FST_0015,"Food & Culture","Festivals & Traditions",Hard,"Which Japanese festival on 7 July celebrates two star-crossed lovers?","None","None",False,"(""Tanabata"",""Obon"",""Setsubun"",""Shichi-Go-San"")","()",0
+MOV_SCF_0008,"Movies","Sci-Fi",Easy,"In Jurassic Park, which insect trapped in amber holds the dinosaur DNA?","None","None",False,"(""Beetle"",""Dragonfly"",""Mosquito"",""Ant"")","()",2
+MOV_SCF_0009,"Movies","Sci-Fi",Easy,"In Avatar (2009), what is the name of the moon where the Na'vi live?","None","None",False,"(""Endor"",""Pandora"",""Titan"",""Europa"")","()",1
+MOV_SCF_0010,"Movies","Sci-Fi",Medium,"In Inception, what small object does Cobb use to test if he is dreaming?","None","None",False,"(""Chess piece"",""Loaded die"",""Poker chip"",""Spinning top"")","()",3
+MOV_SCF_0011,"Movies","Sci-Fi",Medium,"In Terminator 2, which model is the shape-shifting villain?","None","None",False,"(""T-1000"",""T-800"",""T-X"",""T-3000"")","()",0
+MOV_SCF_0012,"Movies","Sci-Fi",Medium,"In E.T., which candy does Elliott use to lure the alien to his house?","None","None",False,"(""M&M's"",""Skittles"",""Reese's Pieces"",""Jelly Beans"")","()",2
+MOV_SCF_0013,"Movies","Sci-Fi",Hard,"In Blade Runner (1982), which test is used to detect replicants?","None","None",False,"(""Turing test"",""Voight-Kampff test"",""Rorschach test"",""Mirror test"")","()",1
+MOV_SCF_0014,"Movies","Sci-Fi",Hard,"In District 9, above which city does the alien ship hover?","None","None",False,"(""Cape Town"",""Nairobi"",""Lagos"",""Johannesburg"")","()",3
+MOV_SCF_0015,"Movies","Sci-Fi",Hard,"In Arrival, what nicknames are given to the two aliens?","None","None",False,"(""Abbott and Costello"",""Laurel and Hardy"",""Bonnie and Clyde"",""Tom and Jerry"")","()",0
+MOV_ANM_0007,"Movies","Animation",Easy,"In which city is Ratatouille mainly set?","None","None",False,"(""Rome"",""Paris"",""Brussels"",""Lyon"")","()",1
+MOV_ANM_0008,"Movies","Animation",Easy,"At the start of Monsters, Inc., what powers the monsters' city?","None","None",False,"(""Children's laughter"",""Children's dreams"",""Children's tears"",""Children's screams"")","()",3
+MOV_ANM_0009,"Movies","Animation",Medium,"In WALL-E, what is the name of the spaceship where humans live?","None","None",False,"(""The Axiom"",""The Avalon"",""The Endurance"",""The Nautilus"")","()",0
+MOV_ANM_0010,"Movies","Animation",Medium,"In The Incredibles, who designs the superheroes' costumes?","None","None",False,"(""Mirage"",""Helen Parr"",""Edna Mode"",""Frozone"")","()",2
+MOV_ANM_0011,"Movies","Animation",Medium,"In How to Train Your Dragon, what kind of dragon is Toothless?","None","None",False,"(""Deadly Nadder"",""Night Fury"",""Monstrous Nightmare"",""Gronckle"")","()",1
+MOV_ANM_0012,"Movies","Animation",Hard,"In The Iron Giant, what is the name of the boy who befriends the robot?","None","None",False,"(""Dean"",""Kent"",""Walter"",""Hogarth"")","()",3
+MOV_ANM_0013,"Movies","Animation",Hard,"In Howl's Moving Castle, what is the name of the fire demon?","None","None",False,"(""Calcifer"",""Markl"",""Heen"",""Suliman"")","()",0
+MOV_ANM_0014,"Movies","Animation",Hard,"Which film won the first Oscar for Best Animated Feature?","None","None",False,"(""Monsters, Inc."",""Ice Age"",""Shrek"",""Spirited Away"")","()",2
+MOV_ANM_0015,"Movies","Animation",Hard,"What was Pixar's second feature film?","None","None",False,"(""Toy Story 2"",""A Bug's Life"",""Monsters, Inc."",""Finding Nemo"")","()",1
+MOV_FAN_0007,"Movies","Fantasy",Easy,"In the first Narnia film, what do the children go through to enter Narnia?","None","None",False,"(""A mirror"",""A fireplace"",""A garden gate"",""A wardrobe"")","()",3
+MOV_FAN_0008,"Movies","Fantasy",Medium,"In The Wizard of Oz (1939), what does the Tin Man want?","None","None",False,"(""A heart"",""A brain"",""Courage"",""A way home"")","()",0
+MOV_FAN_0009,"Movies","Fantasy",Medium,"In Pirates of the Caribbean, what is Jack Sparrow's beloved ship called?","None","None",False,"(""Flying Dutchman"",""Interceptor"",""Black Pearl"",""Queen Anne's Revenge"")","()",2
+MOV_FAN_0010,"Movies","Fantasy",Medium,"In The Hobbit films, what is the name of the dragon?","None","None",False,"(""Saphira"",""Smaug"",""Draco"",""Fafnir"")","()",1
+MOV_FAN_0011,"Movies","Fantasy",Medium,"In Harry Potter, what kind of creature is Buckbeak?","None","None",False,"(""Griffin"",""Thestral"",""Phoenix"",""Hippogriff"")","()",3
+MOV_FAN_0012,"Movies","Fantasy",Hard,"In The Princess Bride, what is the name of the giant?","None","None",False,"(""Fezzik"",""Vizzini"",""Westley"",""Humperdinck"")","()",0
+MOV_FAN_0013,"Movies","Fantasy",Hard,"In The NeverEnding Story, what is the name of the luck dragon?","None","None",False,"(""Artax"",""Gmork"",""Falkor"",""Atreyu"")","()",2
+MOV_FAN_0014,"Movies","Fantasy",Hard,"In Labyrinth (1986), who plays the Goblin King?","None","None",False,"(""Sting"",""David Bowie"",""Mick Jagger"",""Prince"")","()",1
+MOV_FAN_0015,"Movies","Fantasy",Hard,"In The Lord of the Rings, what is the name of Gandalf's horse?","None","None",False,"(""Brego"",""Asfaloth"",""Hasufel"",""Shadowfax"")","()",3
+MOV_ACT_0006,"Movies","Action",Easy,"Which animals is Indiana Jones famously afraid of?","None","None",False,"(""Snakes"",""Spiders"",""Rats"",""Bats"")","()",0
+MOV_ACT_0007,"Movies","Action",Easy,"In Speed (1994), what vehicle will explode if it slows down?","None","None",False,"(""A truck"",""A taxi"",""A bus"",""A ferry"")","()",2
+MOV_ACT_0008,"Movies","Action",Medium,"In Top Gun, what is the call sign of Tom Cruise's character?","None","None",False,"(""Iceman"",""Maverick"",""Goose"",""Viper"")","()",1
+MOV_ACT_0009,"Movies","Action",Medium,"In Black Panther, which fictional metal makes Wakanda so advanced?","None","None",False,"(""Adamantium"",""Unobtanium"",""Mithril"",""Vibranium"")","()",3
+MOV_ACT_0010,"Movies","Action",Medium,"In The Bourne Identity, what condition does Jason Bourne suffer from?","None","None",False,"(""Amnesia"",""Insomnia"",""Colour blindness"",""Narcolepsy"")","()",0
+MOV_ACT_0011,"Movies","Action",Hard,"In Crouching Tiger, Hidden Dragon, what is the stolen sword called?","None","None",False,"(""Jade Dragon"",""Silver Phoenix"",""Green Destiny"",""White Lotus"")","()",2
+MOV_ACT_0012,"Movies","Action",Hard,"In Casino Royale (2006), who plays the villain Le Chiffre?","None","None",False,"(""Javier Bardem"",""Mads Mikkelsen"",""Christoph Waltz"",""Rami Malek"")","()",1
+MOV_ACT_0013,"Movies","Action",Hard,"In the John Wick films, what is the assassins' hotel called?","None","None",False,"(""The Ambassador"",""The Regent"",""The Monarch"",""The Continental"")","()",3
+MOV_ACT_0014,"Movies","Action",Hard,"In Die Hard, who plays the villain Hans Gruber?","None","None",False,"(""Alan Rickman"",""Jeremy Irons"",""Gary Oldman"",""Sean Bean"")","()",0
+MOV_ACT_0015,"Movies","Action",Hard,"In Indiana Jones and the Last Crusade, who plays Indy's father?","None","None",False,"(""Michael Caine"",""Anthony Hopkins"",""Sean Connery"",""Roger Moore"")","()",2
+GAM_FPS_0006,"Games","FPS",Easy,"What is the name of the scientist hero of the first Half-Life?","None","None",False,"(""Gordon Freeman"",""Isaac Clarke"",""Adam Jensen"",""Duke Nukem"")","()",0
+GAM_FPS_0007,"Games","FPS",Easy,"In Overwatch, what kind of animal is Winston?","None","None",False,"(""Bear"",""Gorilla"",""Wolf"",""Tiger"")","()",1
+GAM_FPS_0008,"Games","FPS",Easy,"In Halo, what is the name of Master Chief's AI companion?","None","None",False,"(""GLaDOS"",""SHODAN"",""Cortana"",""EDI"")","()",2
+GAM_FPS_0009,"Games","FPS",Medium,"What is the name of the underwater city in BioShock?","None","None",False,"(""Columbia"",""Dunwall"",""Atlantis"",""Rapture"")","()",3
+GAM_FPS_0010,"Games","FPS",Medium,"In Team Fortress 2, which class can disguise as an enemy player?","None","None",False,"(""Spy"",""Scout"",""Sniper"",""Pyro"")","()",0
+GAM_FPS_0011,"Games","FPS",Hard,"Which studio developed GoldenEye 007 for the Nintendo 64?","None","None",False,"(""Retro Studios"",""Rare"",""Free Radical Design"",""Nintendo EAD"")","()",1
+GAM_FPS_0012,"Games","FPS",Hard,"Which studio developed the first Call of Duty (2003)?","None","None",False,"(""Treyarch"",""Raven Software"",""Infinity Ward"",""Sledgehammer Games"")","()",2
+GAM_FPS_0013,"Games","FPS",Hard,"Counter-Strike began as a mod for which game?","None","None",False,"(""Quake"",""Unreal"",""Doom"",""Half-Life"")","()",3
+GAM_FPS_0014,"Games","FPS",Hard,"In Titanfall 2, what is the name of Jack Cooper's Titan?","None","None",False,"(""BT-7274"",""MK-4410"",""RT-9183"",""VX-5520"")","()",0
+GAM_FPS_0015,"Games","FPS",Hard,"Which studio developed the first Far Cry game (2004)?","None","None",False,"(""Ubisoft Montreal"",""Crytek"",""DICE"",""Guerrilla Games"")","()",1
+GAM_RPG_0006,"Games","RPG",Easy,"In Pokémon Red and Blue, which starter is a Grass type?","None","None",False,"(""Charmander"",""Squirtle"",""Bulbasaur"",""Pikachu"")","()",2
+GAM_RPG_0007,"Games","RPG",Easy,"In The Witcher 3, who is Geralt's adopted daughter?","None","None",False,"(""Yennefer"",""Triss"",""Keira"",""Ciri"")","()",3
+GAM_RPG_0008,"Games","RPG",Easy,"Which company makes the Final Fantasy series?","None","None",False,"(""Square Enix"",""Capcom"",""Bandai Namco"",""Konami"")","()",0
+GAM_RPG_0009,"Games","RPG",Medium,"In Persona 5, what is the main hero's code name?","None","None",False,"(""Skull"",""Joker"",""Fox"",""Mona"")","()",1
+GAM_RPG_0010,"Games","RPG",Medium,"In Undertale, what is the name of Sans's brother?","None","None",False,"(""Undyne"",""Asgore"",""Papyrus"",""Mettaton"")","()",2
+GAM_RPG_0011,"Games","RPG",Hard,"Which studio developed Baldur's Gate 3?","None","None",False,"(""BioWare"",""Obsidian"",""CD Projekt Red"",""Larian Studios"")","()",3
+GAM_RPG_0012,"Games","RPG",Hard,"In the first Mass Effect, what is the name of Commander Shepard's ship?","None","None",False,"(""Normandy"",""Tempest"",""Endeavour"",""Valkyrie"")","()",0
+GAM_RPG_0013,"Games","RPG",Hard,"In Skyrim, which dragon is the main villain?","None","None",False,"(""Paarthurnax"",""Alduin"",""Odahviing"",""Mirmulnir"")","()",1
+GAM_RPG_0014,"Games","RPG",Hard,"Which manga artist designed the characters of Dragon Quest?","None","None",False,"(""Eiichiro Oda"",""Masashi Kishimoto"",""Akira Toriyama"",""Tite Kubo"")","()",2
+GAM_RPG_0015,"Games","RPG",Hard,"What was the first game in The Elder Scrolls series?","None","None",False,"(""Daggerfall"",""Morrowind"",""Oblivion"",""Arena"")","()",3
+GAM_PLT_0006,"Games","Platformer",Easy,"Who is the main villain of the Sonic the Hedgehog games?","None","None",False,"(""Dr. Eggman"",""Dr. Wily"",""Dr. Neo Cortex"",""King K. Rool"")","()",0
+GAM_PLT_0007,"Games","Platformer",Easy,"Which turtle-like villain keeps kidnapping Princess Peach?","None","None",False,"(""Wario"",""Bowser"",""Waluigi"",""King Boo"")","()",1
+GAM_PLT_0008,"Games","Platformer",Easy,"What kind of creature is the video game hero Spyro?","None","None",False,"(""Dinosaur"",""Griffin"",""Dragon"",""Fox"")","()",2
+GAM_PLT_0009,"Games","Platformer",Medium,"Which mad scientist is Crash Bandicoot's main enemy?","None","None",False,"(""Dr. Robotnik"",""Dr. Wily"",""Dr. Light"",""Dr. Neo Cortex"")","()",3
+GAM_PLT_0010,"Games","Platformer",Medium,"In Celeste, what is Madeline trying to climb?","None","None",False,"(""A mountain"",""A tower"",""A giant tree"",""A castle"")","()",0
+GAM_PLT_0011,"Games","Platformer",Medium,"In Super Mario Odyssey, who is Mario's new companion?","None","None",False,"(""F.L.U.D.D."",""Cappy"",""Luma"",""Starlow"")","()",1
+GAM_PLT_0012,"Games","Platformer",Hard,"In Banjo-Kazooie, what is the name of the witch?","None","None",False,"(""Cackletta"",""Kammy"",""Gruntilda"",""Ashley"")","()",2
+GAM_PLT_0013,"Games","Platformer",Hard,"Who created Rayman?","None","None",False,"(""Shigeru Miyamoto"",""Yuji Naka"",""Tim Schafer"",""Michel Ancel"")","()",3
+GAM_PLT_0014,"Games","Platformer",Hard,"Which studio developed Ori and the Blind Forest?","None","None",False,"(""Moon Studios"",""Playdead"",""Yacht Club Games"",""Ubisoft Montpellier"")","()",0
+GAM_PLT_0015,"Games","Platformer",Hard,"In the Mega Man games, which scientist built Mega Man?","None","None",False,"(""Dr. Cossack"",""Dr. Light"",""Dr. Wily"",""Dr. Cain"")","()",1
+GAM_MOB_0006,"Games","MOBA",Easy,"Which company developed Dota 2?","None","None",False,"(""Riot Games"",""Blizzard"",""Valve"",""Epic Games"")","()",2
+GAM_MOB_0007,"Games","MOBA",Easy,"What does the B in MOBA stand for?","None","None",False,"(""Base"",""Brawl"",""Blitz"",""Battle"")","()",3
+GAM_MOB_0008,"Games","MOBA",Medium,"The original Dota was a mod for which game?","None","None",False,"(""Warcraft III"",""StarCraft"",""Age of Empires II"",""Diablo II"")","()",0
+GAM_MOB_0009,"Games","MOBA",Medium,"Which animated series is set in the world of League of Legends?","None","None",False,"(""Castlevania"",""Arcane"",""Dragon's Blood"",""Edgerunners"")","()",1
+GAM_MOB_0010,"Games","MOBA",Medium,"In League of Legends, who is Vi's sister?","None","None",False,"(""Caitlyn"",""Lux"",""Jinx"",""Ahri"")","()",2
+GAM_MOB_0011,"Games","MOBA",Hard,"Which company developed Heroes of the Storm?","None","None",False,"(""Hi-Rez Studios"",""Riot Games"",""Valve"",""Blizzard"")","()",3
+GAM_MOB_0012,"Games","MOBA",Hard,"In Dota 2, which item dropped by Roshan brings its holder back to life?","None","None",False,"(""Aegis of the Immortal"",""Black King Bar"",""Divine Rapier"",""Linken's Sphere"")","()",0
+GAM_MOB_0013,"Games","MOBA",Medium,"What is Dota 2's annual world championship called?","None","None",False,"(""The Invitational"",""The International"",""The Masters"",""The Grand Final"")","()",1
+GAM_MOB_0014,"Games","MOBA",Hard,"In Dota 2, which faction fights against the Radiant?","None","None",False,"(""The Scourge"",""The Legion"",""The Dire"",""The Abyss"")","()",2
+GAM_MOB_0015,"Games","MOBA",Hard,"In League of Legends, which frozen region is Ashe from?","None","None",False,"(""Demacia"",""Noxus"",""Ionia"",""Freljord"")","()",3
