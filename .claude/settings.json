@@ -1,0 +1,54 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/Binaries/**)",
+      "Read(/Intermediate/**)",
+      "Read(/Saved/**)",
+      "Read(/DerivedDataCache/**)",
+      "Read(/Plugins/*/Binaries/**)",
+      "Read(/Plugins/*/Intermediate/**)",
+      "Read(/**/*.uasset)",
+      "Read(/**/*.umap)",
+      "Read(/Relay/node_modules/**)",
+      "Read(/blueprints.txt)",
+      "Read(/Docs/Company/office-board/3d/**)",
+      "Read(/**/*.glb)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

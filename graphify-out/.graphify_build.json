@@ -1,0 +1,10 @@
+{
+  "excludes": [
+    "blueprints.txt",
+    "New Text Document.txt",
+    "Docs/Company/office-board/3d/company/**",
+    "Docs/Company/office-board/3d/company_pub/**",
+    "Docs/Company/office-board/3d/human/**",
+    "Docs/Company/office-board/index.html"
+  ]
+}

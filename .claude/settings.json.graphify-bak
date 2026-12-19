@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/Binaries/**)",
+      "Read(/Intermediate/**)",
+      "Read(/Saved/**)",
+      "Read(/DerivedDataCache/**)",
+      "Read(/Plugins/*/Binaries/**)",
+      "Read(/Plugins/*/Intermediate/**)",
+      "Read(/**/*.uasset)",
+      "Read(/**/*.umap)",
+      "Read(/Relay/node_modules/**)",
+      "Read(/blueprints.txt)",
+      "Read(/Docs/Company/office-board/3d/**)",
+      "Read(/**/*.glb)"
+    ]
+  }
+}
