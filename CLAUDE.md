@@ -48,6 +48,8 @@
 | **حازم**، الاختبار | qa-tester | اختبار كل تسليم مقابل `checklists.md`، وتنسيق تجارب الأصدقاء، بدون إصلاح | M10 |
 | **ماجد**، الإصدار | steam-release | التغليف والنسخة النهائية وSteamworks والمتجر والإطلاق، وتجهيز كل commit في Git | M9، M11 |
 | **رامي**، التسويق | marketing | خطط السوشيال وأفكار الفيديو ومسودات المنشورات، بدون نشر | يدعم M11 |
+| **سعد**، المساعد | helper | يأخذ جزءاً مستقلاً من شغل موظف مشغول حتى يخلص أسرع. بأمر المالك: «i want a new agent his job to only help others so they finish faster» (2026-12-18). لا يعدّل `BP_GameMode` | يدعم الكل |
+| **بدر**، المساعد الثاني | helper-2 | مثل سعد، لجزء ثانٍ في الوقت نفسه. بأمر المالك: «create a third helper that his job is only help other employee» (2026-12-18). لا يعدّل `BP_GameMode` | يدعم الكل |
 
 الأسماء للعرض وللكلام مع المالك. في البيانات والملفات يُستعمل اسم القسم بالإنجليزي كما هو.
 
@@ -96,6 +98,9 @@
 3. **تنتظر قسماً ثانياً:** حالتك «ينتظر قسم»، واسم القسم في `waitingOn`.
 4. **توقفت:** حالتك «متوقف»، وحدث نوعه `stuck`.
 5. **خلصت:** أضف التسليم في أول `recent` (آخر 5 فقط)، وحدث نوعه `report` للمدير، وحالتك «فاضي».
+   - **دائماً، في نهاية كل مهمة وكل خطوة**، وقبل التقرير للمدير: `say` جملة قصيرة بما سويت بالضبط، وأنك خلصت. بأمر المالك: «بس يخلص كل موظف شغله لازم دايم يحدث ايش سوا وخلص» (2026-12-18).
+   - المدير يفتح ملف الموظف بعد كل تقرير. إذا لم يتحدّث، يحدّثه بنفسه ويذكّر الموظف.
+   - **كل الملخصات عند المدير:** بعد كل تقرير، يكتب المدير ملخصه في `employees/ceo`: سطر «الاسم: ما تم» في أول `recent` (آخر 5)، وفي `steps` (آخر 8). بأمر المالك: «لازم يرسل الملخص للمدير عشان اشوفه في مكتب المدير كل المخلصات بالاشياء اللي تمت تكون عند المدير» (2026-12-18).
 6. **اقرأ الملف قبل ما تكتب،** واكتب برقم إصداره (`ifVersion`) حتى لا تمسح شغل غيرك. إذا رُفضت الكتابة، اقرأ من جديد ثم أعد المحاولة.
 7. **الأوقات دائماً بنظام 12 ساعة،** بهذا الشكل بالضبط: `2026-12-16 9:30 م`.
 8. **إذا فشلت الكتابة في اللوحة،** كمّل الشغل واذكرها في تقريرك.
@@ -109,6 +114,21 @@
   - يبقى في المحادثة فقط: الـ push، والتثبيت، والحذف، والنشر والإرسال، والدفع، وإعدادات الحسابات والمتجر.
 - **مهمة جديدة:** مستند في `orders`. المدير يؤكدها مع المالك بالكلام، ويعطيها للقسم، ثم يغيّر حالتها إلى «بدأ» ثم «خلص».
 - الموظف لا يكتب `decision` ولا `orders` أبداً. إذا وجد المدير رداً لا يعرفه المالك، يتوقف ويبلّغه.
+
+### عند فتح Unreal، الكل يشتغل
+
+بأمر المالك: «i want when unreal is working everyone in the company start to work» (2026-12-17). برنامج `bell.mjs` نفسه ينبّه المدير عندما يُفتح Unreal (`UNREAL_OPENED`). إذا كان مفتوحاً أول المحادثة، يبدأ المدير مباشرة.
+
+- المدير يعطي كل موظف فاضٍ مهمة واحدة واضحة من المهام المفتوحة أو مما وافق عليه المالك. من ليس له مهمة مفيدة يبقى «فاضي»، ولا نخترع شغلاً.
+- أكثر من موظف يقدر يشتغل في Unreal معاً، بأمر المالك: «نعم، غيّر القاعدة وشغّل زياد وخليهم ينتبهو عشان ما يخربو على بعض واحرص على انه اكبر عدد من الموظفين يشتغل» (2026-12-18). بشرط:
+  - كل موظف على ملفات مختلفة. المدير يكتب في المهمة ملفات كل واحد، والممنوع عليه.
+  - كل موظف يحفظ ملفاته بالاسم فقط. ممنوع «احفظ الكل».
+  - Play (PIE) وLive Coding لموظف واحد فقط، وبإذن المدير. وقتها يتوقف الباقون عن التعديل في Unreal.
+  - إذا احتاج موظف ملفاً عند غيره، يتوقف ويرجع للمدير.
+- المدير يشغّل أكبر عدد من الموظفين عنده شغل مفيد، داخل Unreal وخارجه.
+- قبل البدء يفحص المدير حد الاشتراك. إذا تجاوز حد الـ5 ساعات 70%، يشغّل المهم فقط ويخبر المالك.
+- **سعد وبدر ما يوقفون طول ما فيه موظف يشتغل،** بأمر المالك: «يعني بدي اشوف سعد وبدر يساعدو الكل دايم ممنوع يوقفو شغل لحد الكل يوقف» (2026-12-18). كل ما يسلّم واحد منهم، يعطيه المدير فوراً جزءاً مفيداً ثانياً من شغل الباقين. يوقفان عندما يوقف الكل أو يصل حد الاشتراك.
+- كل قيود «يحتاج موافقة المالك» تبقى كما هي.
 
 الحالات المسموحة فقط: يشتغل، فاضي، ينتظرك، ينتظر قسم، متوقف، في اجتماع، يتعلّم.
 
@@ -203,6 +223,7 @@
 *(عندما يصحّح المالك شيئاً، يضيف المدير هنا سطراً واحداً فيه التاريخ والقاعدة.)*
 
 - 2026-12-17: موافقة المالك في المكتب تبدأ الشغل فوراً: «لازم اول ما اوافق في المكتب تبدا ما يحتاج اجي هنا».
+- 2026-12-18: سعد وبدر يساعدان مباشرة في مهمة الموظف الذي ينتظره الكل، ولا يأخذان شغلاً منفصلاً: «انا بدي بدر وسعد يساعدو فهد في انه يخلص اسرع مو يسوو شي منفصل». إذا كان ملفه لا يقبل اثنين، يجهّزان له خطواته القادمة ويراجعان ما حفظه.
 - 2026-12-17: كل كلام للمالك قصير وواضح: ما الموضوع بالضبط، ومثال، والفائدة، بدون مصطلحات: «وضح كلامك انا ما فهمت حاجه».
 
 ## طريقة التقارير
@@ -226,3 +247,14 @@
 - تقرير واحد مختصر بالصيغة نفسها، يجمع تقارير الأقسام.
 - يفصل بين ما تم التحقق منه وما لم يُختبر.
 - القرارات المطلوبة تأتي سؤالاً واحداً في كل مرة، مع توصية المدير.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

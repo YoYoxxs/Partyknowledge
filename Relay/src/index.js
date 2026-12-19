@@ -7,7 +7,12 @@
 // Game -> phone:  game sends  {"op":"send","id","t","v","s"} (id 0 = every phone)  phone gets {"op":"msg","t","v","s"}
 // Joins/leaves:   game gets {"op":"join","id","name","color","rejoin"} and {"op":"leave","id"}
 //
-// The relay stores nothing beyond the seats of the current room, and forgets the room when the game disconnects.
+// A game that can come back after losing its internet opens the room with /host?resume=1 and also gets a secret "key".
+// If its connection is cut, the room waits 60 seconds for:  wss://<host>/host?code=KQ7M  with header X-Room-Key: <key>
+// It then gets {"op":"room",...,"resumed":true} and one join or leave per seat. Messages sent while it was away are lost.
+// Closing the socket normally (code 1000) still closes the room at once. Without resume=1 any disconnect does.
+//
+// The relay stores nothing beyond the current room (seats, selfies, key), and forgets it all when the room closes.
 
 import { DurableObject } from "cloudflare:workers";
 import { qrPng } from "./qr.js";
@@ -15,6 +20,12 @@ import { qrPng } from "./qr.js";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_PHONES = 8;
 const MAX_PHOTO_MSG = 400000; // a 320x320 JPEG selfie as base64 is ~30 KB
+const GRACE_MS = 60 * 1000; // how long a room waits for a game that lost its connection
+const FORGET_MS = 12 * 60 * 60 * 1000; // safety net: forget everything if the game never closes the room properly
+
+function randomHex(length) {
+  return [...crypto.getRandomValues(new Uint8Array(length))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function makeCode() {
   const bytes = new Uint8Array(4);
@@ -34,10 +45,18 @@ export default {
 
     if (url.pathname === "/host") {
       if (!isWebSocket(req)) return new Response("Expected a WebSocket", { status: 426 });
+      // The key travels in a header because addresses end up in logs.
+      if (req.headers.has("X-Room-Key")) {
+        const code = (url.searchParams.get("code") || "").toUpperCase().trim();
+        if (!/^[A-Z2-9]{4}$/.test(code)) return new Response("Bad room code", { status: 400 });
+        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+        return stub.fetch(new Request(`https://room/resume?code=${code}`, req));
+      }
+      const resume = url.searchParams.get("resume") === "1" ? "&resume=1" : "";
       for (let attempt = 0; attempt < 8; attempt++) {
         const code = makeCode();
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const res = await stub.fetch(new Request(`https://room/host?code=${code}`, req));
+        const res = await stub.fetch(new Request(`https://room/host?code=${code}${resume}`, req));
         if (res.status !== 409) return res;
       }
       return new Response("No free room code, try again", { status: 503 });
@@ -94,7 +113,12 @@ function cleanToken(v) {
 
 export class Room extends DurableObject {
   host() {
-    return this.ctx.getWebSockets("host")[0];
+    return this.ctx.getWebSockets("host").find((ws) => !(ws.deserializeAttachment() || {}).gone);
+  }
+
+  // The game lost its connection and still has time to come back.
+  async waiting() {
+    return (await this.ctx.storage.get("graceUntil")) > Date.now();
   }
 
   phones() {
@@ -138,19 +162,48 @@ export class Room extends DurableObject {
     const [client, server] = Object.values(pair);
 
     if (url.pathname === "/host") {
-      if (this.host()) return new Response("Room code in use", { status: 409 });
+      // graceUntil stays until the alarm has put the old phones out, so they never land in a new game's room.
+      if (this.host() || (await this.ctx.storage.get("graceUntil"))) return new Response("Room code in use", { status: 409 });
       await this.ctx.storage.deleteAll(); // a fresh room
       await this.ctx.storage.put("code", code);
+      // A room has one alarm: this one, until a lost connection swaps in the 60-second one (and coming back restores it).
+      await this.ctx.storage.setAlarm(Date.now() + FORGET_MS);
+      const key = url.searchParams.get("resume") === "1" ? randomHex(16) : undefined;
+      if (key) await this.ctx.storage.put("hostKey", key);
       this.ctx.acceptWebSocket(server, ["host"]);
       server.serializeAttachment({ role: "host" });
-      this.sendTo(server, { op: "room", code });
+      this.sendTo(server, { op: "room", code, key });
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
+    if (url.pathname === "/resume") {
+      const key = await this.ctx.storage.get("hostKey");
+      if (!key || req.headers.get("X-Room-Key") !== key) return new Response("Cannot rejoin this room", { status: 403 });
+      const seats = (await this.ctx.storage.get("seats")) || {};
+      await this.ctx.storage.delete("graceUntil");
+      await this.ctx.storage.setAlarm(Date.now() + FORGET_MS);
+      // The relay may not have noticed yet that the old connection is dead.
+      const old = this.host();
+      if (old) {
+        old.serializeAttachment({ role: "host", gone: true });
+        old.close(4000, "replaced");
+      }
+      this.ctx.acceptWebSocket(server, ["host"]);
+      server.serializeAttachment({ role: "host" });
+      this.sendTo(server, { op: "room", code, key, resumed: true });
+      // Phones may have come and gone meanwhile.
+      const here = new Set(this.phones().filter((p) => p.readyState === WebSocket.OPEN).map((p) => (p.deserializeAttachment() || {}).id));
+      for (const { id, name, color } of Object.values(seats)) {
+        this.sendTo(server, here.has(id) ? { op: "join", id, name, color, rejoin: true } : { op: "leave", id });
+      }
       return new Response(null, { status: 101, webSocket: client });
     }
 
     // phone
+    const open = this.host() || (await this.waiting());
     this.ctx.acceptWebSocket(server, ["phone"]);
     server.serializeAttachment({ role: "phone", id: 0 });
-    if (!this.host()) {
+    if (!open) {
       server.serializeAttachment({ role: "phone", id: 0, gone: true });
       this.sendTo(server, { op: "error", msg: "Room not found. Check the code on the TV." });
       server.close(4004, "no room");
@@ -175,7 +228,7 @@ export class Room extends DurableObject {
     if (!m || typeof m !== "object" || Object.values(m).some((f) => f && typeof f === "object")) return;
 
     if (a.role === "host") {
-      if (m.op !== "send") return;
+      if (a.gone || m.op !== "send") return;
       const target = Number(m.id) || 0;
       const out = { op: "msg", t: String(m.t ?? ""), v: Number(m.v) || 0, s: String(m.s ?? "") };
       for (const p of this.phones()) {
@@ -186,7 +239,7 @@ export class Room extends DurableObject {
     }
 
     const host = this.host();
-    if (!host) {
+    if (!host && !(await this.waiting())) {
       this.sendTo(ws, { op: "closed" });
       ws.close(4004, "no room");
       return;
@@ -230,10 +283,12 @@ export class Room extends DurableObject {
 
       ws.serializeAttachment({ role: "phone", id: seat.id });
       this.sendTo(ws, { op: "welcome", id: seat.id, name, color, token });
-      this.sendTo(host, { op: "join", id: seat.id, name, color, rejoin });
+      if (host) this.sendTo(host, { op: "join", id: seat.id, name, color, rejoin });
       this.tellJoining();
       return;
     }
+
+    if (!host && m.op !== "ping") return; // nobody to tell while the game is away
 
     if (m.op === "msg") {
       this.sendTo(host, {
@@ -253,17 +308,13 @@ export class Room extends DurableObject {
       } catch {
         return; // broken base64
       }
-      const keyBytes = new Uint8Array(8);
-      crypto.getRandomValues(keyBytes);
-      const key = [...keyBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const key = randomHex(8);
       // Stored as raw bytes in 100 KB pieces (one stored value may be at most 128 KB).
       const bin = Uint8Array.from(raw, (c) => c.charCodeAt(0));
       const PART = 100 * 1024;
       const parts = Math.ceil(bin.length / PART);
       for (let i = 0; i < parts; i++) await this.ctx.storage.put(`photo:${a.id}:${i}`, bin.slice(i * PART, (i + 1) * PART));
       await this.ctx.storage.put("photo:" + a.id, { key, type: "image/" + match[1], parts });
-      // Safety net: forget everything if the game never closes the room properly.
-      await this.ctx.storage.setAlarm(Date.now() + 12 * 60 * 60 * 1000);
       this.sendTo(host, { op: "msg", id: a.id, t: "photo", v: 0, s: key });
       this.sendTo(ws, { op: "msg", t: "photo_ok", v: 0, s: "" });
     } else if (m.op === "ping") {
@@ -272,30 +323,44 @@ export class Room extends DurableObject {
   }
 
   async alarm() {
-    if (!this.host()) await this.ctx.storage.deleteAll();
-    else await this.ctx.storage.setAlarm(Date.now() + 12 * 60 * 60 * 1000);
+    if (this.host()) await this.ctx.storage.setAlarm(Date.now() + FORGET_MS);
+    else if (await this.waiting()) await this.ctx.storage.setAlarm(await this.ctx.storage.get("graceUntil"));
+    else await this.closeRoom();
   }
 
-  async webSocketClose(ws) {
-    await this.dropSocket(ws);
+  async closeRoom() {
+    for (const p of this.phones()) {
+      this.sendTo(p, { op: "closed" });
+      try {
+        p.close(4001, "game closed");
+      } catch {
+        // already closed
+      }
+    }
+    await this.ctx.storage.deleteAll();
+  }
+
+  async webSocketClose(ws, code) {
+    await this.dropSocket(ws, code);
   }
 
   async webSocketError(ws) {
     await this.dropSocket(ws);
   }
 
-  async dropSocket(ws) {
+  async dropSocket(ws, code) {
     const a = ws.deserializeAttachment() || {};
     if (a.role === "host") {
-      for (const p of this.phones()) {
-        this.sendTo(p, { op: "closed" });
-        try {
-          p.close(4001, "game closed");
-        } catch {
-          // already closed
+      if (!a.gone) {
+        ws.serializeAttachment({ role: "host", gone: true });
+        if (code !== 1000 && (await this.ctx.storage.get("hostKey"))) {
+          const until = Date.now() + GRACE_MS;
+          await this.ctx.storage.put("graceUntil", until);
+          await this.ctx.storage.setAlarm(until);
+        } else {
+          await this.closeRoom();
         }
       }
-      await this.ctx.storage.deleteAll();
     } else if (a.id > 0) {
       const stillHere = this.phones().some(
         (p) => p !== ws && (p.deserializeAttachment() || {}).id === a.id

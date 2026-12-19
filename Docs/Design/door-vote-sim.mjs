@@ -29,9 +29,18 @@ const tally = (votes, weights) => {
 const leaders = t => { const m = Math.max(...t.values()); return [...t.keys()].filter(k => t.get(k) === m); };
 const lastPlayers = scores => scores.flatMap((s, p) => (s === Math.min(...scores) ? [p] : []));
 
-// كل قاعدة: (الأصوات، النقاط، عدد الخسارات المتتالية لكل لاعب، العشوائية) => الباب الفائز
+const DOUBLE_CHANCE = 0.1; // قرار المالك 2026-12-17
+const majority = (v, s, l, r) => any(leaders(tally(v, v.map(() => 1))), r);
+const luckyDouble = chance => (v, s, l, r) => {
+  const tie = r(); // أول رقم للتعادل، كما في الأغلبية، فيبقى الفرق من القاعدة وحدها
+  const losers = l.flatMap((x, p) => (x ? [p] : []));
+  const chosen = losers.length && r() < chance ? any(losers, r) : -1;
+  return any(leaders(tally(v, v.map((_, p) => (p === chosen ? 2 : 1)))), () => tie);
+};
+
+// كل قاعدة: (الأصوات، النقاط، هل خسر كل لاعب التصويت السابق، العشوائية) => الباب الفائز
 const RULES = {
-  "الأغلبية (الحالي)": (v, s, l, r) => any(leaders(tally(v, v.map(() => 1))), r),
+  "الأغلبية (الحالي)": majority,
   "قرعة موزونة": (v, s, l, r) => any(v, r), // سحب صوت عشوائي = احتمال بعدد الأصوات
   "الأخير يحسم التعادل": (v, s, l, r) => {
     const top = leaders(tally(v, v.map(() => 1)));
@@ -39,38 +48,41 @@ const RULES = {
     return any(picks.length ? picks : top, r);
   },
   "الأخير يختار دائماً": (v, s, l, r) => v[any(lastPlayers(s), r)],
-  "أغلبية + صوت يكبر": (v, s, l, r) => any(leaders(tally(v, l.map(x => 1 + x))), r),
+  "أغلبية + صوتان بنسبة 10% (المعتمد)": luckyDouble(DOUBLE_CHANCE),
 };
 
 function playMatch(rule, n, seed, { doors, shared, repeat }) {
-  const w = rng(seed), r = rng(seed ^ 0x5bd1e995); // العالم نفسه لكل القواعد، والقرعة منفصلة
+  const w = rng(seed); // العالم نفسه لكل القواعد، والقرعة منفصلة
+  const luck = stage => rng(Math.imul(seed * STAGES + stage, 0x9e3779b1)); // الحظ نفسه لكل القواعد في كل تصويت
   const pop = Array.from({ length: CATEGORIES }, w);
   const taste = Array.from({ length: n }, () => pop.map(x => shared * x + (1 - shared) * w()));
   const skill = Array.from({ length: n }, () => 0.3 + 0.5 * w());
   const order = Array.from({ length: STAGES }, () => shuffle(pop.keys(), w));
   const gains = Array.from({ length: STAGES }, () => skill.map(k => // 3 أسئلة ولعبة مصغرة بعد كل اختيار
     [0, 1, 2].reduce(sum => sum + (w() < k ? 100 : 0), 0) + Math.floor(w() * 4) * 50));
-  const scores = Array(n).fill(0), streak = Array(n).fill(0), wins = Array(n).fill(0), used = new Set();
-  let overruled = 0;
+  const scores = Array(n).fill(0), lost = Array(n).fill(false), wins = Array(n).fill(0), used = new Set();
+  let overruled = 0, changed = 0;
   for (let stage = 0; stage < STAGES; stage++) {
     const offer = order[stage].filter(c => repeat || !used.has(c)).slice(0, doors);
     const votes = taste.map(t => offer.reduce((a, b) => (t[b] > t[a] ? b : a)));
-    const won = rule(votes, scores, streak, r);
+    const won = rule(votes, scores, lost, luck(stage));
+    if (won !== majority(votes, scores, lost, luck(stage))) changed++;
     if (!leaders(tally(votes, votes.map(() => 1))).includes(won)) overruled++;
     used.add(won);
-    votes.forEach((v, p) => { if (v === won) { wins[p]++; streak[p] = 0; } else streak[p]++; });
+    votes.forEach((v, p) => { lost[p] = v !== won; if (!lost[p]) wins[p]++; });
     gains[stage].forEach((g, p) => { scores[p] += g; });
   }
   const topPlayed = taste.filter(t => used.has(t.indexOf(Math.max(...t)))).length;
-  return { never: wins.filter(x => x === 0).length, wins: wins.reduce((a, b) => a + b, 0), overruled, topPlayed };
+  return { never: wins.filter(x => x === 0).length, wins: wins.reduce((a, b) => a + b, 0), overruled, changed, topPlayed };
 }
 
 function run(rule, n, opt) {
-  const s = { never: 0, wins: 0, overruled: 0, topPlayed: 0, matches: 0 };
+  const s = { never: 0, wins: 0, overruled: 0, topPlayed: 0, matches: 0, changedMatches: 0 };
   for (let m = 0; m < MATCHES; m++) {
     const x = playMatch(rule, n, m + 1, opt);
     s.never += x.never; s.wins += x.wins; s.overruled += x.overruled; s.topPlayed += x.topPlayed;
     if (x.never) s.matches++;
+    if (x.changed) s.changedMatches++;
   }
   const pct = (a, b) => `${((100 * a) / b).toFixed(1)}%`;
   return {
@@ -78,6 +90,7 @@ function run(rule, n, opt) {
     "مباريات فيها محروم": pct(s.matches, MATCHES),
     "أصوات فازت": pct(s.wins, MATCHES * n * STAGES),
     "فاز باب أقل أصواتاً": pct(s.overruled, MATCHES * STAGES),
+    "مباريات غيّرت فيها القاعدة باباً": pct(s.changedMatches, MATCHES),
     "فئته الأولى لم تُلعب": pct(MATCHES * n - s.topPlayed, MATCHES * n),
   };
 }
@@ -90,7 +103,16 @@ function run(rule, n, opt) {
   assert.equal(RULES["الأخير يحسم التعادل"]([1, 1, 2, 2], [9, 9, 9, 0], z, r), 2);
   assert.equal(RULES["الأخير يحسم التعادل"]([1, 1, 1, 2], [9, 9, 9, 0], z, r), 1);
   assert.equal(RULES["الأخير يختار دائماً"]([1, 1, 1, 2], [9, 9, 9, 0], z, r), 2);
-  assert.equal(RULES["أغلبية + صوت يكبر"]([1, 1, 2, 3], z, [0, 0, 2, 0], r), 2);
+  const always = luckyDouble(1), no = [false, false, false, false];
+  for (let i = 0; i < 100; i++) {
+    assert.equal(always([1, 1, 1, 2], z, [false, false, false, true], r), 1); // 3 ضد 2: الأغلبية تفوز
+    assert.equal(always([1, 2], z, [false, true], r), 2); // التعادل ينكسر لصالح المختار
+    assert.equal(always([1, 1, 2, 3], z, no, r), 1); // لا خاسر سابق = لا مضاعفة
+    assert.equal(luckyDouble(0)([1, 1, 2, 3], z, [true, true, true, true], r), 1);
+  }
+  let doubled = 0; // صوتان ضد صوت: الباب 2 لا يفوز إلا بمضاعفة ثم تعادل، أي 5%
+  for (let i = 0; i < 100000; i++) if (luckyDouble(DOUBLE_CHANCE)([1, 1, 2], z, [false, false, true], r) === 2) doubled++;
+  assert(Math.abs(doubled / 100000 - DOUBLE_CHANCE / 2) < 0.005);
   let hits = 0;
   for (let i = 0; i < 20000; i++) if (RULES["قرعة موزونة"]([1, 1, 1, 2], z, z, r) === 2) hits++;
   assert(Math.abs(hits / 20000 - 0.25) < 0.02);

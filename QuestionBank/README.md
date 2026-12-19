@@ -9,6 +9,8 @@
 | `Questions.csv` | The master file. Edit this one (Excel, Google Sheets, or any text editor). Save as CSV UTF-8. |
 | `Build-QuestionBank.ps1` | Checks every question and builds the file Unreal imports. |
 | `DT_QuestionBank.csv` | Built by the script. Don't edit it by hand. |
+| `Questions_AR.csv` | Arabic texts. Same columns and IDs as `Questions.csv`; only the question and answers differ. |
+| `DT_QuestionBank_AR.csv` | Built by the script from `Questions_AR.csv`. Don't edit it by hand. |
 
 ## Columns in `Questions.csv`
 
@@ -34,6 +36,16 @@
    It stops with a list of errors if anything is wrong. Use `-CheckOnly` to check without building.
 3. In Unreal, right-click `Content/_Game/Data/DT_QuestionBank` > **Reimport**.
 4. Save `DT_QuestionBank` and commit both `QuestionBank/` files and the asset.
+
+## Arabic
+
+Build `DT_QuestionBank_AR.csv` from `Questions_AR.csv`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File QuestionBank\Build-QuestionBank.ps1 -Language AR
+```
+
+It never gives IDs or changes `Questions_AR.csv`. A missing ID, an ID that is not in `Questions.csv`, or any other column that differs from the English row is an error, and nothing is built. After you change an English row's category, difficulty, correct answer or media, change the Arabic row too.
 
 ## What the check catches
 

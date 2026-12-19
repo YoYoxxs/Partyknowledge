@@ -2,10 +2,11 @@
 // Run from the Relay folder: node test/room_test.mjs
 // Never talks to the published relay.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 
@@ -32,10 +33,10 @@ const port = await freePort();
 const base = `127.0.0.1:${port}`;
 
 class Client {
-  constructor(path) {
+  constructor(path, headers) {
     this.got = [];
     this.closed = null;
-    this.ws = new WebSocket(`ws://${base}${path}`);
+    this.ws = new WebSocket(`ws://${base}${path}`, { headers });
     this.ws.on("message", (d) => this.got.push(JSON.parse(d)));
     this.ws.on("close", (code) => (this.closed = code));
     this.ws.on("error", (e) => (this.error = e.message));
@@ -59,11 +60,22 @@ class Client {
   }
 }
 
-async function openRoom() {
-  const host = new Client("/host");
+const keys = []; // every secret key handed out, to check that none leaks
+
+async function openRoom(path = "/host") {
+  const host = new Client(path);
   const room = await host.wait({ op: "room" });
   if (!room) throw new Error("no room: " + host.error);
-  return { host, code: room.code };
+  if (room.key) keys.push(room.key);
+  return { host, code: room.code, key: room.key };
+}
+
+const openResumable = () => openRoom("/host?resume=1");
+const comeBack = (code, key) => new Client(`/host?code=${code}`, { "X-Room-Key": key });
+
+async function refused(client) {
+  await client.until((c) => c.error || c.got.length);
+  return /403/.test(client.error) && !client.got.length;
 }
 
 async function joinRoom(code, n, token = `token-${code}-${n}`) {
@@ -72,6 +84,91 @@ async function joinRoom(code, n, token = `token-${code}-${n}`) {
   if (!phone.closed) phone.send({ op: "hello", name: `P${n}`, color: "#112233", token });
   phone.welcome = await phone.until((c) => c.closed || c.got.find((m) => m.op === "welcome" || m.op === "error"));
   return phone;
+}
+
+const open = (phone) => phone.ws.readyState === WebSocket.OPEN;
+
+async function selfie(phone, host) {
+  phone.send({ op: "photo", data: "data:image/png;base64," + Buffer.from("selfie").toString("base64") });
+  return (await host.wait({ t: "photo", id: phone.welcome.id }))?.s;
+}
+
+// The game comes back in time.
+async function gameReturns() {
+  const { host, code, key } = await openResumable();
+  check("a resumable room gets a secret key", /^[0-9a-f]{32}$/.test(key));
+  const phones = [];
+  for (let n = 1; n <= 3; n++) phones.push(await joinRoom(code, n));
+  host.ws.terminate();
+  await sleep(QUIET);
+  check("game cut off: phones stay in the room", phones.every((p) => open(p) && !p.got.some((m) => m.op === "closed")));
+
+  phones[0].send({ op: "ping" });
+  phones[0].send({ op: "msg", t: "lost", v: 1, s: "" });
+  check("phone pings are still answered", !!(await phones[0].wait({ op: "pong" })));
+  phones[1].ws.terminate();
+  phones[1] = await joinRoom(code, 2);
+  check("a phone that drops meanwhile gets its seat back", phones[1].welcome?.id === 2);
+  phones[2].ws.terminate();
+  phones.push(await joinRoom(code, 4));
+  check("a new phone can join meanwhile", phones[3].welcome?.id === 4);
+
+  check("wrong key is refused", await refused(comeBack(code, "0".repeat(32))));
+  check("empty key is refused", await refused(comeBack(code, "")));
+  check("right key for another room is refused", await refused(comeBack((await openResumable()).code, key)));
+  check("phones are untouched by wrong keys", [0, 1, 3].every((i) => open(phones[i])));
+
+  const back = comeBack(code, key);
+  const room = await back.wait({ op: "room" });
+  check("right key brings the same room back", room?.code === code && room.key === key && room.resumed === true, back.error);
+  await sleep(QUIET);
+  const list = (op) => back.got.filter((m) => m.op === op).map((m) => m.id).sort().join();
+  check("game hears who is here (1,2,4) and who left (3)", list("join") === "1,2,4" && list("leave") === "3", JSON.stringify(back.got));
+  back.send({ op: "send", id: 0, t: "hi", v: 1, s: "" });
+  check("game reaches the phones again", !!(await phones[0].wait({ t: "hi" })) && !!(await phones[3].wait({ t: "hi" })));
+  phones[0].send({ op: "msg", t: "yo", v: 1, s: "" });
+  check("phones reach the game again", (await back.wait({ t: "yo" }))?.id === 1);
+
+  // The relay still believes in the old connection: the one with the key wins.
+  const newer = comeBack(code, key);
+  check("the key also replaces a connection that looks alive", !!(await newer.wait({ op: "room", resumed: true })) && (await back.waitClose()) === 4000, `close ${back.closed}`);
+  await sleep(QUIET);
+  phones[0].send({ op: "msg", t: "again", v: 1, s: "" });
+  check("the room goes on after the replacement", !!(await newer.wait({ t: "again" })));
+
+  check("no phone ever sees the key", !phones.some((p) => JSON.stringify(p.got).includes(key)));
+  newer.ws.close(1000);
+  check("a normal goodbye closes a resumable room at once", (await phones[0].waitClose()) === 4001);
+  check("the key is dead after that", await refused(comeBack(code, key)));
+}
+
+// The game never comes back: really waits the 60 seconds. A second room that did come back must outlive them.
+async function gameNeverReturns() {
+  const gone = await openResumable();
+  const kept = await openResumable();
+  const [p, q] = [await joinRoom(gone.code, 1), await joinRoom(kept.code, 1)];
+  const k = await selfie(p, gone.host);
+  const photo = () => fetch(`http://${base}/photo?code=${gone.code}&id=1&k=${k}`).then((r) => r.status);
+  const before = await photo();
+  gone.host.ws.terminate();
+  kept.host.ws.terminate();
+  const t0 = Date.now();
+  await sleep(1000);
+  await joinRoom(gone.code, 2); // a late player must not move the 60-second alarm
+  const back = comeBack(kept.code, kept.key);
+  await back.wait({ op: "room" });
+  await sleep(54000);
+  check("after 55 s the room still waits", open(p) && !p.got.some((m) => m.op === "closed"));
+  await p.wait({ op: "closed" }, 20000);
+  const seconds = (Date.now() - t0) / 1000;
+  check("after 60 s the room closes", seconds > 59 && seconds < 65 && (await p.waitClose()) === 4001, `${seconds} s, close ${p.closed}`);
+  check("the selfie is deleted with it", before === 200 && (await photo()) === 404);
+  check("the key is too late", await refused(comeBack(gone.code, gone.key)));
+  const late = await joinRoom(gone.code, 1);
+  check("the code no longer works", (await late.waitClose()) === 4004, `close ${late.closed}`);
+  q.send({ op: "msg", t: "alive", v: 1, s: "" });
+  check("a room whose game came back outlives the 60 s", !!(await back.wait({ t: "alive" })));
+  back.ws.close(1000);
 }
 
 async function run() {
@@ -163,24 +260,53 @@ async function run() {
   r.host.send({ op: "send", id: 0, t: "junk", v: 1, s: { toString: 1 } });
   r.host.send({ op: "send", id: 0, t: "real", v: 5, s: "ok" });
   check("junk from the game is ignored, the next message arrives", !!(await p1.wait({ t: "real", v: 5, s: "ok" })) && !p1.got.some((m) => m.t === "junk"));
-  p1.send({ op: "photo", data: "data:image/png;base64," + Buffer.from("selfie").toString("base64") });
-  const key = (await r.host.wait({ t: "photo", id: 1 }))?.s;
+  const key = await selfie(p1, r.host);
   const photo = await fetch(`http://${base}/photo?code=${r.code}&id=1&k=${key}`);
   check("a good selfie still reaches the game", photo.ok && (await photo.text()) === "selfie", `status ${photo.status}`);
   r.host.ws.terminate();
 
-  // --- the game's internet drops. INFO only: shows what happens today, does not decide pass or fail ---
+  // --- a game that does not know about keys: exactly as before, any cut closes the room ---
   const lost = await openRoom();
+  check("old game: the room message is unchanged", JSON.stringify(lost.host.got[0]) === JSON.stringify({ op: "room", code: lost.code }));
+  check("old game: its room cannot be taken with a made-up key", await refused(comeBack(lost.code, "undefined")));
   const p = [await joinRoom(lost.code, 1), await joinRoom(lost.code, 2)];
+  const t0 = Date.now();
   lost.host.ws.terminate(); // connection cut without a goodbye
-  await Promise.all(p.map((x) => x.waitClose()));
-  console.log("INFO game connection cut -> phones closed with", p.map((x) => x.closed).join(), "told:", p[0].got.at(-1)?.op);
-  const back = await openRoom();
-  console.log("INFO game reconnects -> same room code?", back.code === lost.code);
+  await Promise.all(p.map((x) => x.wait({ op: "closed" })));
+  check("old game: a cut closes the room at once", Date.now() - t0 < 5000 && (await Promise.all(p.map((x) => x.waitClose()))).join() === "4001,4001");
   const again = await joinRoom(lost.code, 1);
-  await again.waitClose();
-  console.log("INFO phone retries the old code -> close", again.closed, again.got.at(-1)?.msg);
-  back.host.ws.terminate();
+  check("old game: the code no longer works", (await again.waitClose()) === 4004, `close ${again.closed}`);
+
+  // --- a game that can come back ---
+  await Promise.all([gameReturns(), gameNeverReturns()]);
+
+  // --- two rooms still open when the server is killed, no selfie in either: see checkStorage ---
+  const plain = await openRoom();
+  await joinRoom(plain.code, 1);
+  const resumed = await openResumable();
+  await joinRoom(resumed.code, 1);
+  resumed.host.ws.terminate();
+  await sleep(QUIET);
+  await comeBack(resumed.code, resumed.key).wait({ op: "room" });
+}
+
+// What the stopped server left on disk: only the two open rooms hold names, and both will be forgotten in 12 hours.
+function checkStorage(state) {
+  const dir = join(state, "v3", "do", "partyknowledge-relay-Room");
+  const rows = (file, sql) => {
+    const db = new DatabaseSync(join(dir, file));
+    const all = db.prepare(sql).all();
+    db.close();
+    return all;
+  };
+  const named = readdirSync(dir)
+    .filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite")
+    .filter((f) => rows(f, "select name from sqlite_master where name = '_cf_KV'").length && rows(f, "select key from _cf_KV where key = 'seats'").length)
+    .map((f) => f.slice(0, -7));
+  check("closed rooms keep no names", named.length === 2, `${named.length} rooms with names, expected the 2 open ones`);
+  const alarms = new Map(rows("metadata.sqlite", "select actor_id, scheduled_time / 1000000 as ms from _cf_ALARM").map((a) => [a.actor_id, a.ms]));
+  const hours = named.map((id) => (alarms.get(id) - Date.now()) / 3600000);
+  check("every room with players is forgotten within 12 hours, selfie or not", hours.length > 0 && hours.every((h) => h > 11.9 && h <= 12), hours.join());
 }
 
 const state = mkdtempSync(join(tmpdir(), "pk-relay-"));
@@ -209,10 +335,16 @@ try {
   if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(server.pid), "/T", "/F"]);
   else server.kill();
   await sleep(500);
+  try {
+    checkStorage(state);
+  } catch (e) {
+    check("storage could be read", false, e.stack);
+  }
   rmSync(state, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 const errors = log.split(/\r?\n/).filter((l) => /error|exception/i.test(l));
 check("no errors in the server log", errors.length === 0, "\n  " + errors.join("\n  "));
+check("no secret key in the server log", keys.length > 0 && !keys.some((k) => log.includes(k)));
 if (failed) console.log("--- server log (end) ---\n" + log.slice(-3000));
 console.log(failed ? `${failed} FAILED` : "ALL PASSED");
 process.exit(failed ? 1 : 0);

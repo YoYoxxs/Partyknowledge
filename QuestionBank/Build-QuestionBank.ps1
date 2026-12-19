@@ -9,18 +9,29 @@
   4. Writes QuestionBank\DT_QuestionBank.csv in Unreal's DataTable format.
   Then in the editor: right-click DT_QuestionBank > Reimport.
 
+  With -Language AR it reads Questions_AR.csv and writes DT_QuestionBank_AR.csv instead. It never gives
+  IDs or changes the source: every row must match an ID in Questions.csv, and only the question and
+  answer texts may differ from the English row.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File QuestionBank\Build-QuestionBank.ps1
   powershell -ExecutionPolicy Bypass -File QuestionBank\Build-QuestionBank.ps1 -CheckOnly
+  powershell -ExecutionPolicy Bypass -File QuestionBank\Build-QuestionBank.ps1 -Language AR
 #>
 param(
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [ValidateSet('AR')][string]$Language
 )
 
 $ErrorActionPreference = 'Stop'
 $here      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $master    = Join-Path $here 'Questions.csv'
 $ueOut     = Join-Path $here 'DT_QuestionBank.csv'
+$english   = $master
+if ($Language) {
+    $master = Join-Path $here "Questions_$Language.csv"
+    $ueOut  = Join-Path $here "DT_QuestionBank_$Language.csv"
+}
 $utf8Bom   = New-Object System.Text.UTF8Encoding $true
 
 # Category codes used in IDs: MAIN_SUB_0001. Add a line here when you add a category.
@@ -51,10 +62,25 @@ function Add-Err($id, $msg)  { $script:errors.Add(("{0,-14} {1}" -f $id, $msg)) 
 function Add-Warn($id, $msg) { $script:warnings.Add(("{0,-14} {1}" -f $id, $msg)) }
 function Clean($s) { if ($null -eq $s) { '' } else { [string]$s } }
 
-# --- 1. Assign IDs to new rows -------------------------------------------------------------
+# --- 1. Assign IDs to new rows (a translation must match the English rows instead) ---------
 $idPattern = '^[A-Z]{3}_[A-Z]{3}_\d{4}$'
 $assigned = 0
+if ($Language) {
+    $enRows = @{}
+    foreach ($r in (Import-Csv -Path $english -Encoding UTF8)) { $enRows[$r.ID] = $r }
+    $fixed = $columns | Where-Object { $_ -notmatch '^(Question|Answer[1-4])$' }
+}
 foreach ($r in $rows) {
+    if ($Language) {
+        $id = Clean $r.ID
+        if ($id.Trim() -eq '') { Add-Err '(no ID)' "A translated row needs the ID of its English question. Question: $($r.Question)"; continue }
+        $en = $enRows[$id]
+        if (-not $en) { Add-Err $id "This ID is not in Questions.csv"; continue }
+        foreach ($c in $fixed) {
+            if ((Clean $r.$c) -cne (Clean $en.$c)) { Add-Err $id "$c must be the same as in Questions.csv (is '$($r.$c)', English has '$($en.$c)')" }
+        }
+        continue
+    }
     if ((Clean $r.ID).Trim() -ne '') { continue }
     $m = (Clean $r.MainCategory).Trim(); $s = (Clean $r.SubCategory).Trim()
     if (-not $mainCodes.ContainsKey($m) -or -not $subCodes.ContainsKey($s)) {
@@ -133,7 +159,7 @@ foreach ($w in $warnings) { Write-Host "WARNING  $w" -ForegroundColor Yellow }
 foreach ($e in $errors)   { Write-Host "ERROR    $e" -ForegroundColor Red }
 Write-Host ("{0} errors, {1} warnings" -f $errors.Count, $warnings.Count) -ForegroundColor $(if ($errors.Count) { 'Red' } else { 'Green' })
 
-if ($errors.Count -gt 0) { Write-Host "Fix the errors in Questions.csv, then run this again. Nothing was built." -ForegroundColor Red; exit 1 }
+if ($errors.Count -gt 0) { Write-Host "Fix the errors in $(Split-Path -Leaf $master), then run this again. Nothing was built." -ForegroundColor Red; exit 1 }
 if ($CheckOnly) { exit 0 }
 
 # --- 4. Save master (new IDs) and build the Unreal CSV ------------------------------------
@@ -172,5 +198,5 @@ foreach ($r in $rows) {
     ) -join ','
 }
 [IO.File]::WriteAllLines($ueOut, $out, $utf8Bom)
-Write-Host "Built $ueOut ($($rows.Count) rows). Now in Unreal: right-click DT_QuestionBank > Reimport." -ForegroundColor Green
+Write-Host "Built $ueOut ($($rows.Count) rows). Now in Unreal: right-click $([IO.Path]::GetFileNameWithoutExtension($ueOut)) > Reimport." -ForegroundColor Green
 exit 0
